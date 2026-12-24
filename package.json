@@ -1,7 +1,7 @@
 {
   "name": "neon-rage",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "NEON RAGE · 霓虹怒火 — React + TypeScript + Vite + Tailwind 重构版",
   "scripts": {

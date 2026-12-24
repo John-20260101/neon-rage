@@ -3,7 +3,7 @@
 import { Art } from './art';
 import { Sound } from './audio';
 import { uiStore } from './uiStore';
-import { drawRexSprite, preloadRexSprites, rexFrameFor, rexWalkFrame } from './rexSprite';
+import { drawSprite, preloadSprites, frameForState, walkFrame, isSpriteChar } from './spriteSkin';
 
 export const SETTINGS_TABS = ['audio', 'controls', 'rank', 'guide', 'about'];
 export const PLAYER_KEYS = ['rex', 'luna', 'bruno'];
@@ -4967,20 +4967,21 @@ const STEP = 1 / 60;
     Art.drawShadow(ctx, sx, e.y, e.z || 0, scale, e.kind === 'player' ? .38 : .32);
     drawVprimeAura(e, sx);
     const po = entityPose(e);
-    let rexFrame = e.kind === 'player' && realRexEnabled && e.charKey === 'rex'
-      ? rexFrameFor({ state: e.state, pose: po.pose, weapon: e.weapon || null })
+    const skinChar = e.kind === 'player' && realRexEnabled && isSpriteChar(e.charKey) ? e.charKey : null;
+    let spritePose = skinChar
+      ? frameForState({ state: e.state, pose: po.pose, weapon: e.weapon || null })
       : null;
     // Walking keeps state 'idle' — detect ground movement and run the 6-frame stride.
-    if (rexFrame === 'idle' && e.kind === 'player' && !(e.z > 0) && Math.abs(e.vx || 0) > 18) {
-      rexFrame = rexWalkFrame(e.anim);
+    if (spritePose === 'idle' && skinChar && !(e.z > 0) && Math.abs(e.vx || 0) > 18) {
+      spritePose = walkFrame(e.anim);
     }
     drawDashAura(e, sx);
     if (e.kind === 'player' && (e.state === 'special' || e.state === 'dashattack')) {
       const ghostCount = e.state === 'special' ? 3 : 2;
       for (let i = ghostCount; i >= 1; i--) {
-        if (rexFrame && drawRexSprite(ctx, {
+        if (skinChar && spritePose && drawSprite(ctx, skinChar, spritePose, {
           x: sx - e.facing * i * (e.state === 'special' ? 7 : 18), y: e.y, z: e.z, facing: e.facing,
-          scale, frame: rexFrame, alpha: .075 * (ghostCount + 1 - i), flash: false
+          scale, alpha: .075 * (ghostCount + 1 - i), flash: false
         })) continue;
         Art.drawFighter(ctx, {
           x: sx - e.facing * i * (e.state === 'special' ? 7 : 18), y: e.y, z: e.z, facing: e.facing,
@@ -5005,11 +5006,10 @@ const STEP = 1 / 60;
       }
       ctx.restore();
     }
-    const drewRex = !!rexFrame && drawRexSprite(ctx, {
-      x: sx, y: e.y, z: e.z || 0, facing: e.facing, scale,
-      frame: rexFrame, alpha, flash
+    const drewSprite = !!(skinChar && spritePose) && drawSprite(ctx, skinChar, spritePose, {
+      x: sx, y: e.y, z: e.z || 0, facing: e.facing, scale, alpha, flash
     });
-    if (!drewRex) {
+    if (!drewSprite) {
       Art.drawFighter(ctx, {
         x: sx, y: e.y, z: e.z || 0, facing: e.facing, scale,
         char: e.char, pose: po.pose, ext: po.ext,
@@ -6056,7 +6056,7 @@ const STEP = 1 / 60;
     ctx.imageSmoothingEnabled = false;
 
     G.titleVisuals = Art.buildStage(0, 2460);
-    preloadRexSprites();
+    preloadSprites();
     loadRealRexPref();
     uiStore.setSettings({ realRex: realRexEnabled });
     loadMusicPack();

@@ -133,7 +133,7 @@ export interface SettingsVm {
   musicVolume: number;
   sfxVolume: number;
   muted: boolean;
-  /** REX realistic sprite skin (falls back to pixel art when off or while carrying a weapon). */
+  /** Realistic sprite skins for REX / LUNA (falls back to pixel art when off or while carrying a weapon). */
   realRex: boolean;
 }
 

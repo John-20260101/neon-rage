@@ -172,11 +172,11 @@ export function SettingsScreen({ settings }: { settings: SettingsVm }) {
               <div className="mt-[1cqw] border border-white/10 bg-white/[.02] p-[.9cqw]">
                 <div className="flex items-baseline gap-[.6cqw]">
                   <b className="text-[max(8px,.6cqw)] tracking-[.14em] text-gold">STYLE</b>
-                  <span className="text-[max(8px,.55cqw)] text-white/40">REX 角色画风</span>
+                  <span className="text-[max(8px,.55cqw)] text-white/40">角色画风 · REX / LUNA</span>
                 </div>
                 <div className="mt-[.6cqw] grid grid-cols-2 gap-[.55cqw]">
                   {[
-                    { on: settings.realRex, label: '写实精灵', sub: 'REALISTIC SPRITES · 8 帧', val: true },
+                    { on: settings.realRex, label: '写实精灵', sub: 'REALISTIC SPRITES · 15 帧', val: true },
                     { on: !settings.realRex, label: '像素原版', sub: '16-BIT PIXEL', val: false }
                   ].map((o) => (
                     <button
@@ -194,7 +194,7 @@ export function SettingsScreen({ settings }: { settings: SettingsVm }) {
                   ))}
                 </div>
                 <p className="mt-[.5cqw] text-[max(8px,.55cqw)] text-white/50">
-                  写实版让 REX 在战斗中使用 8 帧写实立绘；拾取武器、被抓或倒地时自动回到像素画。
+                  写实版让 REX 与 LUNA 使用写实立绘、6 帧走路循环与起跳帧；拾取武器、被抓或倒地时自动回到像素画。
                 </p>
               </div>
 
