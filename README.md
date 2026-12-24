@@ -1,27 +1,32 @@
 # NEON RAGE · 霓虹怒火
 
-**v0.2.33** · 原创 16-bit 风格横版清关动作游戏，致敬《怒之铁拳》的三人组、街头清版、武器与 Boss 战结构。游戏内像素角色、关卡与音乐均为程序化原创；十名普通敌兵与七名 Boss 的头像使用 gpt-image-2.5 生成，另附独立的全人物档案页。
+**v0.3.0** · 原创 16-bit 风格横版清关动作游戏（React + TypeScript + Vite + Tailwind 重构版），致敬《怒之铁拳》的三人组、街头清版、武器与 Boss 战结构。游戏内像素角色、关卡与音乐均为程序化原创；十名普通敌兵与七名 Boss 的头像使用 gpt-image-2.5 生成，另附独立的全人物档案页。
 
 ## 直接开玩
 
 **在线游玩**：<https://john-20260101.github.io/neon-rage/>
 
-**单文件下载**：<https://github.com/John-20260101/neon-rage/releases/latest/download/neon-rage.html>
-
-也可以双击 `neon-rage.html`，或打开 `index.html`（源码版）。推荐 Chrome / Edge / Safari。
-
-如果浏览器限制本地文件音频，可在目录里启动一个静态服务器：
+本地开发与构建（需要 Node.js 20+）：
 
 ```bash
-python3 -m http.server 8000
-# 打开 http://localhost:8000
+npm install
+npm run dev         # http://localhost:5173
+npm run build       # 产出 dist/（相对路径，可部署到任意子目录）
+npm run build:docs  # 构建并把 dist/ 镜像到 docs/
+npm run preview     # 预览构建结果
 ```
 
-声音需要一次点击/按键后才会启动。
+技术栈：React 19 · TypeScript · Vite 8 · Tailwind CSS v4。声音需要一次点击/按键后才会启动。
 
-全人物档案：[`roster.html`](roster.html)（20 名角色：3 名斗士、7 名 Boss、10 名街头敌兵；支持阵营筛选与可翻页档案弹层）。游戏封面也提供 `ROSTER ARCHIVE // 全人物档案` 入口。
+全人物档案：`public/roster.html`（构建后位于 `/roster.html`；20 名角色：3 名斗士、7 名 Boss、10 名街头敌兵，支持阵营筛选与翻页档案弹层）。游戏封面也提供 `ROSTER ARCHIVE // 全人物档案` 入口。
 
-修改 `index.html` / `styles.css` / `js/*.js` 后，运行 `node build.js` 重新生成单文件版。
+> 上一代无构建单文件版本（v0.2.33）仍可从 GitHub Releases 下载：<https://github.com/John-20260101/neon-rage/releases/download/v0.2.33/neon-rage.html>
+
+## 部署
+
+- **GitHub Pages（Actions）**：`.github/workflows/pages.yml` 在推送 `main` 后执行 `npm ci && npm run build`，把 `dist/` 作为 Pages artifact 上传并部署；仓库的 Pages 源因此设为 *GitHub Actions*，构建产物无需进入版本库路径。
+- **`docs/` 静态镜像**：`npm run build:docs` 重新构建并同步到 `docs/`（含 `.nojekyll`），是同一产物的可托管副本。若需要把 Pages 源切回「`main` / `/docs`」也能直接服务，或整目录同步到其他站点。
+- **同步到 `inspiredcube.com/game/neon-rage/`**：取 `docs/`（或 `dist/`）整目录上传即可。
 
 ## 操作
 
@@ -79,22 +84,29 @@ python3 -m http.server 8000
 ## 文件
 
 ```
-index.html          页面结构
-styles.css          街机外壳、HUD、标题与触屏 UI
-js/audio.js         Web Audio 合成器：六关 Funk/Boss 循环曲 + 音效
-js/art.js           程序化像素角色、动画、背景与关卡视差
-js/game.js          游戏循环、角色/敌人 AI、战斗、波次、结算
-build.js            将样式、脚本与难度背景图内联成单文件版
-neon-rage.html      内联全部资源的单文件版（便于分享）
-images/             难度与斗士选择卡片的背景图
-images/enemies/     十名普通敌兵的目标栏头像（256×256 WebP）
-images/bosses/      七名 Boss 的档案头像（240×280 WebP）
-images/roster/      三名斗士的档案立绘（自封面 keyart 裁切）
-images/stages/      六关档案横幅（1280×720 WebP）
-roster.html         全人物档案页
-roster.css          档案页样式
-roster.js           20 名角色数据、筛选与档案弹层逻辑
-screenshots/        关卡、Boss、招式与移动端截图
+index.html              Vite 入口
+src/
+  main.tsx              React 挂载点
+  App.tsx               机柜外壳 + 按模式装配界面
+  index.css             Tailwind 入口：@theme 设计令牌 + 街机组件层
+  game/
+    uiStore.ts          React ↔ 引擎唯一边界（useSyncExternalStore 外部 store）
+    engine.ts           游戏内核（战斗、AI、波次、渲染），不再触碰 DOM
+    audio.ts            Web Audio 合成器：六关 Funk/Boss 循环曲 + 音效
+    art.ts              程序化像素角色、动画、背景与关卡视差
+  ui/
+    hud/Hud.tsx         HUD、Boss 血条、目标敌兵卡
+    screens/            标题 / 难度 / 选人 / 设置 / 关卡卡 / 暂停 / 结算 / 结局
+    overlays.tsx        Boss 对话、超必杀横幅、Toast、触屏控制、横屏提示
+    media.ts            图片资源路径映射
+public/
+  images/               角色、Boss、敌兵、关卡、结局等静态图片
+  roster.html/.js/.css  全人物档案页（原生实现，独立于游戏 SPA）
+screenshots/            关卡、Boss、招式与移动端截图
+.github/workflows/      pages.yml —— 构建 dist/ 并部署到 GitHub Pages
+scripts/sync-docs.mjs   dist → docs 镜像脚本
+docs/                   npm run build:docs 产物（静态镜像，随仓库提交）
+dist/                   npm run build 产物（已忽略）
 ```
 
 ## 截图

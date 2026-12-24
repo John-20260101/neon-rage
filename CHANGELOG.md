@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.3.0 — 2026-12-24 · 架构重构
+
+- 技术栈改为 **React 19 + TypeScript + Vite 8 + Tailwind CSS v4**；样式迁到 Tailwind `@theme` 设计令牌与工具类，删除 80KB 手写 `styles.css`。
+- 引擎与 UI 解耦：`js/audio.js` → `src/game/audio.ts`，`js/art.js` → `src/game/art.ts`，`js/game.js` → `src/game/engine.ts`；内核不再读写 DOM，全部界面状态改为向 `uiStore` 推送类型化快照。
+- 新增 `src/game/uiStore.ts`（`useSyncExternalStore` 外部 store）作为唯一 React ↔ 引擎边界；伤害闪屏等逐帧通道走命令式直写，不触发 React 重渲染。
+- 所有界面改为 React 组件：标题、难度、选人（预览动画由 `<canvas>` 驱动）、设置四页签、关卡卡、HUD、Boss 对话与血条、暂停、结算、结局、Game Over、超必杀横幅、Toast、触屏键盘。
+- 静态资源迁入 `public/`；构建使用相对 `base`，可部署到任意子目录；`roster` 档案页保留为独立静态页一并发布。
+- 删除旧 `js/`、`styles.css`、`build.js`、`neon-rage.html` 单文件流水线；`npm run build` 取代 `node build.js`。
+- 游戏玩法、数值与音频逻辑保持 v0.2.33 行为不变。
+- 部署改为 GitHub Actions：`.github/workflows/pages.yml` 在推送 `main` 时 `npm ci && npm run build`，上传 `dist/` 为 Pages artifact 并部署（Pages 源由 `main` 根目录 legacy 切为 GitHub Actions）。
+- 新增 `npm run build:docs`（`scripts/sync-docs.mjs`）：构建后把 `dist/` 镜像到 `docs/` 并写入 `.nojekyll`，作为可切换回分支托管的静态副本提交在仓库内。
+
 ## v0.2.33 — 2026-11-07
 
 - **钢管伤害修复**：钢管命中判定从「按拳头的贴身窗口」改为专属钝击弧——挥棒前 55% 起手时先横扫前方全部贴近目标，无论其站着、正在受击浮空还是刚被击倒，都会被压回地面；正式命中帧再做一次伤害结算。旧版 35% 概率击倒也改为必倒地。
