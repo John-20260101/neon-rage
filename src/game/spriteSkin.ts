@@ -1,5 +1,5 @@
 /**
- * Realistic sprite skins for REX / LUNA — 15 frames each, baked as transparent WebP.
+ * Realistic sprite skins for REX / LUNA / BRUNO — 15 frames each, baked as transparent WebP.
  *
  * Frame set (identical file names for every character):
  *   combat : idle, jab, hook, heavy, dash, jumpkick, hurt, super
@@ -11,23 +11,26 @@
  * so the engine can swap frames without re-aligning anything.
  */
 
-export type SpriteChar = 'rex' | 'luna';
+export type SpriteChar = 'rex' | 'luna' | 'bruno';
 
 export type SpriteFrame =
   | 'idle' | 'walk1' | 'walk2' | 'walk3' | 'walk4' | 'walk5' | 'walk6'
   | 'jab' | 'hook' | 'heavy' | 'dash' | 'jump' | 'jumpkick' | 'hurt' | 'super';
 
-export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna'];
+export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno'];
 
 export const WALK_FRAMES: SpriteFrame[] = ['walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6'];
 
 export const SPRITE_CANVAS = { w: 1280, h: 1680, pivotX: 640, pivotY: 1570 } as const;
 
-/** Tallest reference figure in the normalised canvas — drives a uniform display scale. */
+/** Tallest standing reference in the normalised canvas — every frame is scaled relative to this. */
 const REFERENCE_SPAN = 1528;
-/** Rendered figure height in logical playfield pixels (pixel-art fighters stand ~41px). */
-const TARGET_HEIGHT = 48;
-const SPRITE_SCALE = TARGET_HEIGHT / REFERENCE_SPAN;
+/**
+ * Rendered figure height in logical playfield pixels (pixel-art fighters stand ~41px).
+ * BRUNO is a head taller and far broader than REX / LUNA, matching the pixel build 'big'.
+ */
+const CHAR_HEIGHT: Record<SpriteChar, number> = { rex: 48, luna: 48, bruno: 53 };
+const charScale = (char: SpriteChar) => CHAR_HEIGHT[char] / REFERENCE_SPAN;
 
 const FRAME_FILES: Record<SpriteFrame, string> = {
   idle: 'idle.webp',
@@ -52,7 +55,8 @@ export const WALK_FPS = 11;
 
 const images: Record<SpriteChar, Map<SpriteFrame, HTMLImageElement>> = {
   rex: new Map(),
-  luna: new Map()
+  luna: new Map(),
+  bruno: new Map()
 };
 let preloadStarted = false;
 
@@ -80,13 +84,13 @@ function readyFrame(char: SpriteChar, frame: SpriteFrame): HTMLImageElement | nu
 
 /** True once a character's idle frame is decoded — used by the select-screen preview. */
 export function spriteReady(char: string): boolean {
-  if (char !== 'rex' && char !== 'luna') return false;
+  if (char !== 'rex' && char !== 'luna' && char !== 'bruno') return false;
   preloadSprites();
   return readyFrame(char, 'idle') !== null;
 }
 
 export function isSpriteChar(char: string): char is SpriteChar {
-  return char === 'rex' || char === 'luna';
+  return char === 'rex' || char === 'luna' || char === 'bruno';
 }
 
 /** Which baked pose to use for a player state, or null to fall back to the pixel renderer. */
@@ -145,7 +149,7 @@ export function drawSprite(g: CanvasRenderingContext2D, char: SpriteChar, frame:
   preloadSprites();
   const img = readyFrame(char, frame);
   if (!img) return false;
-  const scale = (o.scale == null ? 1 : o.scale) * SPRITE_SCALE;
+  const scale = (o.scale == null ? 1 : o.scale) * charScale(char);
 
   g.save();
   g.imageSmoothingEnabled = true;

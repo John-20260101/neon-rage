@@ -172,7 +172,7 @@ export function SettingsScreen({ settings }: { settings: SettingsVm }) {
               <div className="mt-[1cqw] border border-white/10 bg-white/[.02] p-[.9cqw]">
                 <div className="flex items-baseline gap-[.6cqw]">
                   <b className="text-[max(8px,.6cqw)] tracking-[.14em] text-gold">STYLE</b>
-                  <span className="text-[max(8px,.55cqw)] text-white/40">角色画风 · REX / LUNA</span>
+                  <span className="text-[max(8px,.55cqw)] text-white/40">角色画风 · REX / LUNA / BRUNO</span>
                 </div>
                 <div className="mt-[.6cqw] grid grid-cols-2 gap-[.55cqw]">
                   {[
@@ -194,7 +194,7 @@ export function SettingsScreen({ settings }: { settings: SettingsVm }) {
                   ))}
                 </div>
                 <p className="mt-[.5cqw] text-[max(8px,.55cqw)] text-white/50">
-                  写实版让 REX 与 LUNA 使用写实立绘、6 帧走路循环与起跳帧；拾取武器、被抓或倒地时自动回到像素画。
+                  写实版让 REX、LUNA 与 BRUNO 使用写实立绘、6 帧走路循环与起跳帧；拾取武器、被抓或倒地时自动回到像素画。
                 </p>
               </div>
 

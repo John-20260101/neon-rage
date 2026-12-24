@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7.0 — 2026-12-25 · BRUNO 写实精灵
+
+- BRUNO 获得与 REX / LUNA 同规格的写实皮肤：定妆锚点（光头、深棕肤色、络腮胡与颊疤、墨绿背心橙金滚边、粗金链、棕皮腰带、深棕工装裤、作战靴、黑半指手套与灰护腕，右向 3/4），派生 15 帧——idle / jab / hook / heavy（过肩重拳）/ dash / jumpkick / hurt / super（陨星断岳）/ walk1–6 / jump。
+- 规范化：抠图 → 各帧站立身高 1525–1545px（±1%，无需缩放）→ 脚底线 y=1570、下体重心 x=640 落入 1280×1680；飞踢帧越界钳制并保留 260px 腾空抬升；起跳帧首版为站姿，已重出为屈膝离地姿态。
+- 渲染：`spriteSkin.ts` 的 `SpriteChar` 扩展为 `rex | luna | bruno`，共享帧名与状态映射；新增按角色显示高度（BRUNO 53px，高于 REX / LUNA 的 48px，对应像素版 `build: 'big'`）。
+- 资源：`public/images/realistic/bruno/` 新增 15 张 WebP（约 1.28MB）；选人卡 BRUNO 预览与设置 `STYLE / 角色画风`（REX / LUNA / BRUNO）同步生效，三名主角全部具备写实皮肤。
+
 ## v0.6.0 — 2026-12-25 · LUNA 写实精灵
 
 - LUNA 获得与 REX 同规格的写实皮肤：先出定妆锚点（紫短皮夹克与青色滚边、黑色短背心、黑色长裤与背带、亮粉高帮鞋、半指拳套与护腕、青色闪电耳坠、紫发挑染高马尾、右向 3/4），再派生 15 帧——idle / jab / hook / heavy（回旋踢）/ dash / jumpkick / hurt / super（雷光贯线）/ walk1–6 / jump。
