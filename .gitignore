@@ -7,3 +7,4 @@ dist/
 
 # local agent notes (deployment hosts, server paths)
 .workbuddy/
+art-source/

@@ -133,6 +133,8 @@ export interface SettingsVm {
   musicVolume: number;
   sfxVolume: number;
   muted: boolean;
+  /** REX realistic sprite skin (falls back to pixel art when off or while carrying a weapon). */
+  realRex: boolean;
 }
 
 export interface UiState {
@@ -165,7 +167,7 @@ const initialState: UiState = {
   gameover: null,
   toast: null,
   superBanner: null,
-  settings: { tab: 'audio', musicPack: 'classic', musicVolume: 0.7, sfxVolume: 0.8, muted: false },
+  settings: { tab: 'audio', musicPack: 'classic', musicVolume: 0.7, sfxVolume: 0.8, muted: false, realRex: true },
   selectedDifficulty: 'normal',
   selectedChar: 'rex',
   best: 0,

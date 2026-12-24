@@ -169,6 +169,35 @@ export function SettingsScreen({ settings }: { settings: SettingsVm }) {
                   </div>
                 ))}
               </div>
+              <div className="mt-[1cqw] border border-white/10 bg-white/[.02] p-[.9cqw]">
+                <div className="flex items-baseline gap-[.6cqw]">
+                  <b className="text-[max(8px,.6cqw)] tracking-[.14em] text-gold">STYLE</b>
+                  <span className="text-[max(8px,.55cqw)] text-white/40">REX 角色画风</span>
+                </div>
+                <div className="mt-[.6cqw] grid grid-cols-2 gap-[.55cqw]">
+                  {[
+                    { on: settings.realRex, label: '写实精灵', sub: 'REALISTIC SPRITES · 8 帧', val: true },
+                    { on: !settings.realRex, label: '像素原版', sub: '16-BIT PIXEL', val: false }
+                  ].map((o) => (
+                    <button
+                      key={o.label}
+                      type="button"
+                      aria-pressed={o.on}
+                      onClick={() => controls.setRealRex(o.val)}
+                      className={`border px-[.8cqw] py-[.5cqw] text-left transition ${
+                        o.on ? 'border-cyan/60 bg-cyan/8' : 'border-white/10 bg-white/[.02] hover:border-white/25'
+                      }`}
+                    >
+                      <b className="block font-cn text-[max(9px,.68cqw)] text-paper">{o.label}</b>
+                      <small className="block text-[max(7px,.5cqw)] tracking-[.1em] text-white/45">{o.sub}</small>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-[.5cqw] text-[max(8px,.55cqw)] text-white/50">
+                  写实版让 REX 在战斗中使用 8 帧写实立绘；拾取武器、被抓或倒地时自动回到像素画。
+                </p>
+              </div>
+
               <div className="mt-[1cqw]">
                 <div className="flex items-baseline gap-[.6cqw]">
                   <b className="text-[max(8px,.6cqw)] tracking-[.14em] text-gold">MOVE DEMO</b>

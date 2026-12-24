@@ -1,10 +1,14 @@
 # NEON RAGE · 霓虹怒火
 
-**v0.3.0** · 原创 16-bit 风格横版清关动作游戏（React + TypeScript + Vite + Tailwind 重构版），致敬《怒之铁拳》的三人组、街头清版、武器与 Boss 战结构。游戏内像素角色、关卡与音乐均为程序化原创；十名普通敌兵与七名 Boss 的头像使用 gpt-image-2.5 生成，另附独立的全人物档案页。
+**v0.4.0** · 原创 16-bit 风格横版清关动作游戏（React + TypeScript + Vite + Tailwind 重构版），致敬《怒之铁拳》的三人组、街头清版、武器与 Boss 战结构。游戏内像素角色、关卡与音乐均为程序化原创；十名普通敌兵与七名 Boss 的头像使用 gpt-image-2.5 生成，另附独立的全人物档案页。
 
 ## 直接开玩
 
 **在线游玩**：<https://john-20260101.github.io/neon-rage/>
+
+REX 可用写实精灵皮肤：设置 → 操作 → `STYLE / REX 角色画风` 切换「写实精灵 / 像素原版」。
+
+REX 可用写实精灵皮肤：设置 → 操作 → `STYLE / REX 角色画风` 切换「写实精灵 / 像素原版」。
 
 本地开发与构建（需要 Node.js 20+）：
 
@@ -92,6 +96,8 @@ src/
   game/
     uiStore.ts          React ↔ 引擎唯一边界（useSyncExternalStore 外部 store）
     engine.ts           游戏内核（战斗、AI、波次、渲染），不再触碰 DOM
+    rexSprite.ts        REX 写实精灵皮肤：8 帧归一化立绘的加载与绘制
+    rexSprite.ts        REX 写实精灵皮肤：8 帧归一化立绘的加载与绘制
     audio.ts            Web Audio 合成器：六关 Funk/Boss 循环曲 + 音效
     art.ts              程序化像素角色、动画、背景与关卡视差
   ui/
@@ -101,6 +107,8 @@ src/
     media.ts            图片资源路径映射
 public/
   images/               角色、Boss、敌兵、关卡、结局等静态图片
+  images/realistic/rex/ REX 写实精灵 8 帧（WebP，透明底）
+  images/realistic/rex/ REX 写实精灵 8 帧（WebP，透明底）
   roster.html/.js/.css  全人物档案页（原生实现，独立于游戏 SPA）
 screenshots/            关卡、Boss、招式与移动端截图
 .github/workflows/      pages.yml —— 构建 dist/ 并部署到 GitHub Pages

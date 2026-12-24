@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { controls } from '../../game/engine';
 import { Art } from '../../game/art';
+import { uiStore } from '../../game/uiStore';
+import { drawRexPreview, rexSpritesReady } from '../../game/rexSprite';
 import { DIFFICULTY_BG, CHAR_CARD_BG, bg } from '../media';
 
 /* ———————————————————————— difficulty ———————————————————————— */
@@ -131,7 +133,13 @@ function CharPreview({ charKey }: { charKey: string }) {
     let id = 0;
     const t0 = performance.now();
     const loop = (now: number) => {
-      Art.drawPreview(g, c.width, c.height, charKey, (now - t0) / 1000);
+      const realistic = charKey === 'rex' && uiStore.getState().settings.realRex && rexSpritesReady();
+      if (realistic) {
+        drawRexPreview(g, c.width, c.height, 'idle');
+      } else {
+        g.imageSmoothingEnabled = false;
+        Art.drawPreview(g, c.width, c.height, charKey, (now - t0) / 1000);
+      }
       id = requestAnimationFrame(loop);
     };
     id = requestAnimationFrame(loop);

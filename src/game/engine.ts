@@ -3,6 +3,7 @@
 import { Art } from './art';
 import { Sound } from './audio';
 import { uiStore } from './uiStore';
+import { drawRexSprite, preloadRexSprites, rexFrameFor } from './rexSprite';
 
 export const SETTINGS_TABS = ['audio', 'controls', 'rank', 'guide', 'about'];
 export const PLAYER_KEYS = ['rex', 'luna', 'bruno'];
@@ -1145,6 +1146,20 @@ const STEP = 1 / 60;
 
   function updateMusicOptions() {
     uiStore.setSettings({ musicPack: Sound.musicPackKey || 'classic' });
+  }
+
+  // Realistic REX skin: a set of 8 normalised pose frames (public/images/realistic/rex).
+  const REAL_REX_KEY = 'neonRageRealRex';
+  let realRexEnabled = true;
+
+  function loadRealRexPref() {
+    try { realRexEnabled = localStorage.getItem(REAL_REX_KEY) !== '0'; } catch (e) { /* storage unavailable */ }
+  }
+
+  function setRealRex(on) {
+    realRexEnabled = !!on;
+    try { localStorage.setItem(REAL_REX_KEY, realRexEnabled ? '1' : '0'); } catch (e) { /* ignore */ }
+    uiStore.setSettings({ realRex: realRexEnabled });
   }
 
 
@@ -4952,10 +4967,17 @@ const STEP = 1 / 60;
     Art.drawShadow(ctx, sx, e.y, e.z || 0, scale, e.kind === 'player' ? .38 : .32);
     drawVprimeAura(e, sx);
     const po = entityPose(e);
+    const rexFrame = e.kind === 'player' && realRexEnabled && e.charKey === 'rex'
+      ? rexFrameFor({ state: e.state, pose: po.pose, weapon: e.weapon || null })
+      : null;
     drawDashAura(e, sx);
     if (e.kind === 'player' && (e.state === 'special' || e.state === 'dashattack')) {
       const ghostCount = e.state === 'special' ? 3 : 2;
       for (let i = ghostCount; i >= 1; i--) {
+        if (rexFrame && drawRexSprite(ctx, {
+          x: sx - e.facing * i * (e.state === 'special' ? 7 : 18), y: e.y, z: e.z, facing: e.facing,
+          scale, frame: rexFrame, alpha: .075 * (ghostCount + 1 - i), flash: false
+        })) continue;
         Art.drawFighter(ctx, {
           x: sx - e.facing * i * (e.state === 'special' ? 7 : 18), y: e.y, z: e.z, facing: e.facing,
           scale, char: e.char, pose: po.pose, ext: po.ext, anim: e.anim - i * .05,
@@ -4979,17 +5001,23 @@ const STEP = 1 / 60;
       }
       ctx.restore();
     }
-    Art.drawFighter(ctx, {
+    const drewRex = !!rexFrame && drawRexSprite(ctx, {
       x: sx, y: e.y, z: e.z || 0, facing: e.facing, scale,
-      char: e.char, pose: po.pose, ext: po.ext,
-      anim: e.anim, flash, alpha,
-      weapon: (e.kind === 'player' && e.state === 'dashattack') ? null : (e.weapon || null),
-      // The player's own melee props use the renderer's metal tool branch;
-      // enemy weapons keep their existing look.
-      tool: e.kind === 'player' && (e.weapon === 'pipe' || e.weapon === 'knife'),
-      boss: e.boss, auraColor: e.def && e.def.aura,
-      rim: e.kind === 'player' ? e.char.colors.accent : (e.boss ? e.char.colors.accent : null)
+      frame: rexFrame, alpha, flash
     });
+    if (!drewRex) {
+      Art.drawFighter(ctx, {
+        x: sx, y: e.y, z: e.z || 0, facing: e.facing, scale,
+        char: e.char, pose: po.pose, ext: po.ext,
+        anim: e.anim, flash, alpha,
+        weapon: (e.kind === 'player' && e.state === 'dashattack') ? null : (e.weapon || null),
+        // The player's own melee props use the renderer's metal tool branch;
+        // enemy weapons keep their existing look.
+        tool: e.kind === 'player' && (e.weapon === 'pipe' || e.weapon === 'knife'),
+        boss: e.boss, auraColor: e.def && e.def.aura,
+        rim: e.kind === 'player' ? e.char.colors.accent : (e.boss ? e.char.colors.accent : null)
+      });
+    }
   }
 
   function drawBossAttackFx() {
@@ -6024,6 +6052,9 @@ const STEP = 1 / 60;
     ctx.imageSmoothingEnabled = false;
 
     G.titleVisuals = Art.buildStage(0, 2460);
+    preloadRexSprites();
+    loadRealRexPref();
+    uiStore.setSettings({ realRex: realRexEnabled });
     loadMusicPack();
     loadAudioSettings();
     setMode('title');
@@ -6106,6 +6137,7 @@ const STEP = 1 / 60;
     setSfxVolume(v: number) { ensureAudio(); setSfxVolume(v); },
     setSettingsTab(tab: string) { setSettingsTab(tab); },
     setTouchMode(v: boolean) { uiStore.setTouch(!!v); },
+    setRealRex(on: boolean) { setRealRex(on); },
     touchInput(action: string, pressed: boolean) { ensureAudio(); Input.set(action, pressed); },
     togglePause() {
       if (G.mode === 'playing') pauseGame();

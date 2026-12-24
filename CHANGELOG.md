@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.0 — 2026-12-24 · REX 写实精灵皮肤
+
+- 新增 REX 写实角色皮肤：8 帧写实精灵（idle / jab / hook / heavy / dash / jumpkick / hurt / super）经归一化（统一脚底线 y=1570、水平锚点 x=640、1280×1680 画布）后转为 WebP（合计约 780KB），放在 `public/images/realistic/rex/`。
+- `src/game/rexSprite.ts`：按玩家状态映射到对应写实帧（连击 punch1/punch2/kick → jab/hook/heavy，跑动 → dash，跳跃/飞踢 → jumpkick，受击 → hurt，必杀 → super，冲刺技 → heavy）；持武器、被抓、倒地、死亡等状态自动回退像素渲染。
+- 渲染：按脚底锚点绘制并以角色朝向翻转，命中闪白、无敌闪烁、残影均沿用原逻辑；显示高度 48px（接近像素 REX 的 41px）。
+- 设置 → 操作 新增 `STYLE / REX 角色画风` 切换（写实精灵 / 像素原版），偏好写入 `localStorage.neonRageRealRex`；选人界面的 REX 预览卡同步使用写实 idle 帧。
+- 写实源文件与 normalized PNG 保留在 `art-source/rex/`（已加入 `.gitignore`，不随仓库提交）。
+
 ## v0.3.0 — 2026-12-24 · 架构重构
 
 - 技术栈改为 **React 19 + TypeScript + Vite 8 + Tailwind CSS v4**；样式迁到 Tailwind `@theme` 设计令牌与工具类，删除 80KB 手写 `styles.css`。
