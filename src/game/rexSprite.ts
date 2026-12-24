@@ -1,5 +1,5 @@
 /**
- * REX realistic sprite set — 8 poses baked as transparent WebP frames.
+ * REX realistic sprite set — 15 frames (8 combat states, a 6-frame walk cycle, one jump rise) baked as transparent WebP.
  *
  * Every frame shares one normalised canvas (1280×1680) and one pivot:
  *   pivot.x = 640  → horizontal anchor (lower-body centroid)
@@ -7,7 +7,12 @@
  * so the engine can swap frames without re-aligning anything.
  */
 
-export type RexFrame = 'idle' | 'jab' | 'hook' | 'heavy' | 'dash' | 'jumpkick' | 'hurt' | 'super';
+export type RexFrame =
+  | 'idle' | 'walk1' | 'walk2' | 'walk3' | 'walk4' | 'walk5' | 'walk6'
+  | 'jab' | 'hook' | 'heavy' | 'dash' | 'jump' | 'jumpkick' | 'hurt' | 'super';
+
+/** 6-frame walk cycle; the engine advances it from the player's animation clock. */
+export const REX_WALK_FRAMES: RexFrame[] = ['walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6'];
 
 export const REX_CANVAS = { w: 1280, h: 1680, pivotX: 640, pivotY: 1570 } as const;
 
@@ -25,8 +30,23 @@ const FILES: Record<RexFrame, string> = {
   dash: 'images/realistic/rex/dash.webp',
   jumpkick: 'images/realistic/rex/jumpkick.webp',
   hurt: 'images/realistic/rex/hurt.webp',
-  super: 'images/realistic/rex/super.webp'
+  super: 'images/realistic/rex/super.webp',
+  walk1: 'images/realistic/rex/walk1.webp',
+  walk2: 'images/realistic/rex/walk2.webp',
+  walk3: 'images/realistic/rex/walk3.webp',
+  walk4: 'images/realistic/rex/walk4.webp',
+  walk5: 'images/realistic/rex/walk5.webp',
+  walk6: 'images/realistic/rex/walk6.webp',
+  jump: 'images/realistic/rex/jump.webp'
 };
+
+/** ~11 frames per second → one full stride loop lasts about 0.55 s. */
+export const REX_WALK_FPS = 11;
+
+export function rexWalkFrame(anim: number): RexFrame {
+  const n = REX_WALK_FRAMES.length;
+  return REX_WALK_FRAMES[((Math.floor(anim * REX_WALK_FPS) % n) + n) % n];
+}
 
 const images = new Map<RexFrame, HTMLImageElement>();
 let preloadStarted = false;
@@ -62,6 +82,7 @@ export function rexFrameFor(o: { state?: string; pose?: string; weapon?: string 
     case 'run':
       return 'dash';
     case 'jump':
+      return 'jump';
     case 'jumpkick':
       return 'jumpkick';
     case 'hurt':

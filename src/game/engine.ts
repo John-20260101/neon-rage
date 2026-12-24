@@ -3,7 +3,7 @@
 import { Art } from './art';
 import { Sound } from './audio';
 import { uiStore } from './uiStore';
-import { drawRexSprite, preloadRexSprites, rexFrameFor } from './rexSprite';
+import { drawRexSprite, preloadRexSprites, rexFrameFor, rexWalkFrame } from './rexSprite';
 
 export const SETTINGS_TABS = ['audio', 'controls', 'rank', 'guide', 'about'];
 export const PLAYER_KEYS = ['rex', 'luna', 'bruno'];
@@ -4967,9 +4967,13 @@ const STEP = 1 / 60;
     Art.drawShadow(ctx, sx, e.y, e.z || 0, scale, e.kind === 'player' ? .38 : .32);
     drawVprimeAura(e, sx);
     const po = entityPose(e);
-    const rexFrame = e.kind === 'player' && realRexEnabled && e.charKey === 'rex'
+    let rexFrame = e.kind === 'player' && realRexEnabled && e.charKey === 'rex'
       ? rexFrameFor({ state: e.state, pose: po.pose, weapon: e.weapon || null })
       : null;
+    // Walking keeps state 'idle' — detect ground movement and run the 6-frame stride.
+    if (rexFrame === 'idle' && e.kind === 'player' && !(e.z > 0) && Math.abs(e.vx || 0) > 18) {
+      rexFrame = rexWalkFrame(e.anim);
+    }
     drawDashAura(e, sx);
     if (e.kind === 'player' && (e.state === 'special' || e.state === 'dashattack')) {
       const ghostCount = e.state === 'special' ? 3 : 2;
