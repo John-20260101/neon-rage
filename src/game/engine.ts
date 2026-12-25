@@ -4974,8 +4974,8 @@ const STEP = 1 / 60;
       if (isPlayer && isSpriteChar(e.charKey)) {
         skinChar = e.charKey;
         spritePose = frameForState({ state: e.state, pose: po.pose, weapon: e.weapon || null });
-      } else if (!isPlayer && (e.type === 'razor' || e.type === 'titan' || e.type === 'vector')) {
-        // Boss RAZOR / TITAN / VECTOR carry their own baked pose sets.
+      } else if (!isPlayer && (e.type === 'razor' || e.type === 'titan' || e.type === 'vector' || e.type === 'raven' || e.type === 'nyx')) {
+        // Boss RAZOR / TITAN / VECTOR and twin bosses RAVEN / NYX carry their own baked pose sets.
         skinChar = e.type;
         spritePose = frameForEnemy({ type: e.type, state: e.state, attackId: e.attack && e.attack.id ? e.attack.id : null });
       }
@@ -4985,7 +4985,7 @@ const STEP = 1 / 60;
       spritePose = walkFrame(e.anim, skinChar);
     }
     // Boss chase state runs its slow 3-frame stride instead of a static frame.
-    if ((skinChar === 'razor' || skinChar === 'titan' || skinChar === 'vector') && spritePose === 'walk1' && !(e.z > 0)) {
+    if ((skinChar === 'razor' || skinChar === 'titan' || skinChar === 'vector' || skinChar === 'raven' || skinChar === 'nyx') && spritePose === 'walk1' && !(e.z > 0)) {
       spritePose = walkFrame(e.anim, skinChar);
     }
     drawDashAura(e, sx);

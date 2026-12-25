@@ -17,22 +17,28 @@
  *   combat : idle, slash, lunge, volley, shoryu, hadou, hurt, down
  *   motion : walk1–walk3 (chase stride)
  *
+ * Twin bosses RAVEN and NYX each carry a 9-frame set:
+ *   RAVEN combat : idle, flurry, slash, blink, hurt, down
+ *   NYX combat   : idle, jab, tornado, dive, hurt, down
+ *   motion       : walk1–walk3 (chase stride)
+ *
  * Every frame shares one normalised canvas (1280×1680) and one pivot:
  *   pivot.x = 640  → horizontal anchor (lower-body centroid)
- *   pivot.y = 1570 → ground line (lowest sole pixel; jumpkick and shoryu carry an airborne gap)
+ *   pivot.y = 1570 → ground line (lowest sole pixel; jumpkick, shoryu and dive carry an airborne gap)
  * so the engine can swap frames without re-aligning anything.
  */
 
-export type SpriteChar = 'rex' | 'luna' | 'bruno' | 'razor' | 'titan' | 'vector';
+export type SpriteChar = 'rex' | 'luna' | 'bruno' | 'razor' | 'titan' | 'vector' | 'raven' | 'nyx';
 
 export type SpriteFrame =
   | 'idle' | 'walk1' | 'walk2' | 'walk3' | 'walk4' | 'walk5' | 'walk6'
   | 'jab' | 'hook' | 'heavy' | 'dash' | 'jump' | 'jumpkick' | 'hurt' | 'super'
   | 'slash' | 'sweep' | 'spin' | 'down'
   | 'pound' | 'charge' | 'jumphammer'
-  | 'lunge' | 'volley' | 'shoryu' | 'hadou';
+  | 'lunge' | 'volley' | 'shoryu' | 'hadou'
+  | 'flurry' | 'blink' | 'tornado' | 'dive';
 
-export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno', 'razor', 'titan', 'vector'];
+export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno', 'razor', 'titan', 'vector', 'raven', 'nyx'];
 
 export const WALK_FRAMES: SpriteFrame[] = ['walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6'];
 const WALK_FRAMES_SHORT: SpriteFrame[] = ['walk1', 'walk2', 'walk3'];
@@ -46,7 +52,9 @@ const CHAR_SPAN: Record<SpriteChar, number> = {
   bruno: 1540,
   razor: 1558,
   titan: 1551,
-  vector: 1552
+  vector: 1552,
+  raven: 1552,
+  nyx: 1553
 };
 
 /**
@@ -55,8 +63,9 @@ const CHAR_SPAN: Record<SpriteChar, number> = {
  * RAZOR's entity scale (1.12) multiplies on top of this, matching the pixel boss build.
  * TITAN uses the same base height; its entity scale (1.2) makes the figure read larger than RAZOR.
  * VECTOR uses the same base height; its entity scale (1.13) keeps the suited silhouette close to RAZOR.
+ * RAVEN and NYX share that boss base; their slimmer builds stay readable beside the player.
  */
-const CHAR_HEIGHT: Record<SpriteChar, number> = { rex: 48, luna: 48, bruno: 53, razor: 60, titan: 60, vector: 60 };
+const CHAR_HEIGHT: Record<SpriteChar, number> = { rex: 48, luna: 48, bruno: 53, razor: 60, titan: 60, vector: 60, raven: 60, nyx: 60 };
 const charScale = (char: SpriteChar) => CHAR_HEIGHT[char] / CHAR_SPAN[char];
 
 const PLAYER_FILES: Partial<Record<SpriteFrame, string>> = {
@@ -122,13 +131,41 @@ const VECTOR_FILES: Partial<Record<SpriteFrame, string>> = {
   walk3: 'walk3.webp'
 };
 
+/** RAVEN only ships the frames its twin-boss move set actually uses. */
+const RAVEN_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  flurry: 'flurry.webp',
+  slash: 'slash.webp',
+  blink: 'blink.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** NYX only ships the frames its twin-boss move set actually uses. */
+const NYX_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  jab: 'jab.webp',
+  tornado: 'tornado.webp',
+  dive: 'dive.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
 const CHAR_FILES: Record<SpriteChar, Partial<Record<SpriteFrame, string>>> = {
   rex: PLAYER_FILES,
   luna: PLAYER_FILES,
   bruno: PLAYER_FILES,
   razor: RAZOR_FILES,
   titan: TITAN_FILES,
-  vector: VECTOR_FILES
+  vector: VECTOR_FILES,
+  raven: RAVEN_FILES,
+  nyx: NYX_FILES
 };
 
 /** ~11 frames per second → one full stride loop lasts about 0.55 s. */
@@ -140,7 +177,9 @@ const images: Record<SpriteChar, Map<SpriteFrame, HTMLImageElement>> = {
   bruno: new Map(),
   razor: new Map(),
   titan: new Map(),
-  vector: new Map()
+  vector: new Map(),
+  raven: new Map(),
+  nyx: new Map()
 };
 let preloadStarted = false;
 
@@ -177,7 +216,7 @@ export function spriteReady(char: string): boolean {
 }
 
 export function isSpriteChar(char: string): char is SpriteChar {
-  return char === 'rex' || char === 'luna' || char === 'bruno' || char === 'razor' || char === 'titan' || char === 'vector';
+  return char === 'rex' || char === 'luna' || char === 'bruno' || char === 'razor' || char === 'titan' || char === 'vector' || char === 'raven' || char === 'nyx';
 }
 
 /** Which baked pose to use for a player state, or null to fall back to the pixel renderer. */
@@ -220,22 +259,30 @@ export function frameForState(o: { state?: string; pose?: string; weapon?: strin
 const BOSS_ATTACKS: Partial<Record<SpriteChar, Record<string, SpriteFrame>>> = {
   razor: { slash: 'slash', sweep: 'sweep', spin: 'spin', dash: 'dash' },
   titan: { heavy: 'heavy', pound: 'pound', charge: 'charge', jumphammer: 'jumphammer' },
-  vector: { slash: 'slash', lunge: 'lunge', volley: 'volley', shoryu: 'shoryu', hadou: 'hadou' }
+  vector: { slash: 'slash', lunge: 'lunge', volley: 'volley', shoryu: 'shoryu', hadou: 'hadou' },
+  raven: { flurry: 'flurry', slash: 'slash', blink: 'blink' },
+  nyx: { jab: 'jab', tornado: 'tornado', dive: 'dive' }
 };
 
 const BOSS_ATTACK_FALLBACK: Partial<Record<SpriteChar, SpriteFrame>> = {
   razor: 'slash',
   titan: 'heavy',
-  vector: 'slash'
+  vector: 'slash',
+  raven: 'slash',
+  nyx: 'jab'
 };
 
-function isSpriteBoss(type: string | undefined): type is 'razor' | 'titan' | 'vector' {
-  return type === 'razor' || type === 'titan' || type === 'vector';
+function isSpriteBoss(type: string | undefined): type is 'razor' | 'titan' | 'vector' | 'raven' | 'nyx' {
+  return type === 'razor' || type === 'titan' || type === 'vector' || type === 'raven' || type === 'nyx';
+}
+
+function usesShortWalk(char: SpriteChar): boolean {
+  return char === 'razor' || char === 'titan' || char === 'vector' || char === 'raven' || char === 'nyx';
 }
 
 /**
  * Which baked pose to use for an enemy state, or null to fall back to the pixel renderer.
- * RAZOR, TITAN, and VECTOR have sprite skins; every other enemy returns null.
+ * RAZOR, TITAN, VECTOR, RAVEN, and NYX have sprite skins; every other enemy returns null.
  */
 export function frameForEnemy(o: { type?: string; state?: string; attackId?: string | null }): SpriteFrame | null {
   if (!isSpriteBoss(o.type)) return null;
@@ -260,7 +307,7 @@ export function frameForEnemy(o: { type?: string; state?: string; attackId?: str
 }
 
 export function walkFrame(anim: number, char: SpriteChar = 'rex'): SpriteFrame {
-  const set = char === 'razor' || char === 'titan' || char === 'vector' ? WALK_FRAMES_SHORT : WALK_FRAMES;
+  const set = usesShortWalk(char) ? WALK_FRAMES_SHORT : WALK_FRAMES;
   const n = set.length;
   return set[((Math.floor(anim * WALK_FPS) % n) + n) % n];
 }
