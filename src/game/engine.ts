@@ -4,6 +4,7 @@ import { Art } from './art';
 import { Sound } from './audio';
 import { uiStore } from './uiStore';
 import { drawSprite, preloadSprites, frameForState, frameForEnemy, walkFrame, isSpriteChar, type SpriteChar, type SpriteFrame } from './spriteSkin';
+import { preloadProps } from './propSkin';
 
 export const SETTINGS_TABS = ['audio', 'controls', 'rank', 'guide', 'about'];
 export const PLAYER_KEYS = ['rex', 'luna', 'bruno'];
@@ -6070,6 +6071,7 @@ const STEP = 1 / 60;
 
     G.titleVisuals = Art.buildStage(0, 2460);
     preloadSprites();
+    preloadProps();
     loadRealRexPref();
     uiStore.setSettings({ realRex: realRexEnabled });
     loadMusicPack();
