@@ -165,11 +165,11 @@ export default function App() {
         <div className="screen" onContextMenu={(e) => e.preventDefault()}>
           <canvas
             ref={canvasRef}
-            width={480}
-            height={270}
+            width={1920}
+            height={1080}
             tabIndex={0}
             aria-label="游戏画面"
-            className="absolute inset-0 block h-full w-full [image-rendering:pixelated] focus:outline-none"
+            className="absolute inset-0 block h-full w-full focus:outline-none"
             style={{ background: '#05030a', filter: 'saturate(1.08) brightness(1.06) contrast(1.02)' }}
           />
 
