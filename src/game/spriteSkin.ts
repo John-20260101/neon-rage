@@ -45,7 +45,7 @@ const CHAR_SPAN: Record<SpriteChar, number> = {
 const CHAR_HEIGHT: Record<SpriteChar, number> = { rex: 48, luna: 48, bruno: 53, razor: 60 };
 const charScale = (char: SpriteChar) => CHAR_HEIGHT[char] / CHAR_SPAN[char];
 
-const PLAYER_FILES: Record<SpriteFrame, string> = {
+const PLAYER_FILES: Partial<Record<SpriteFrame, string>> = {
   idle: 'idle.webp',
   jab: 'jab.webp',
   hook: 'hook.webp',
@@ -60,11 +60,7 @@ const PLAYER_FILES: Record<SpriteFrame, string> = {
   walk4: 'walk4.webp',
   walk5: 'walk5.webp',
   walk6: 'walk6.webp',
-  jump: 'jump.webp',
-  slash: 'slash.webp',
-  sweep: 'sweep.webp',
-  spin: 'spin.webp',
-  down: 'down.webp'
+  jump: 'jump.webp'
 };
 
 /** RAZOR only ships the frames its boss move set actually uses. */
