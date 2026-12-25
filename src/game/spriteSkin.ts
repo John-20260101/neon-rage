@@ -13,21 +13,26 @@
  *   combat : idle, heavy, pound, charge, jumphammer, hurt, down
  *   motion : walk1–walk3 (slow chase stride)
  *
+ * Boss VECTOR carries an 11-frame set:
+ *   combat : idle, slash, lunge, volley, shoryu, hadou, hurt, down
+ *   motion : walk1–walk3 (chase stride)
+ *
  * Every frame shares one normalised canvas (1280×1680) and one pivot:
  *   pivot.x = 640  → horizontal anchor (lower-body centroid)
- *   pivot.y = 1570 → ground line (lowest sole pixel; jumpkick carries an airborne gap)
+ *   pivot.y = 1570 → ground line (lowest sole pixel; jumpkick and shoryu carry an airborne gap)
  * so the engine can swap frames without re-aligning anything.
  */
 
-export type SpriteChar = 'rex' | 'luna' | 'bruno' | 'razor' | 'titan';
+export type SpriteChar = 'rex' | 'luna' | 'bruno' | 'razor' | 'titan' | 'vector';
 
 export type SpriteFrame =
   | 'idle' | 'walk1' | 'walk2' | 'walk3' | 'walk4' | 'walk5' | 'walk6'
   | 'jab' | 'hook' | 'heavy' | 'dash' | 'jump' | 'jumpkick' | 'hurt' | 'super'
   | 'slash' | 'sweep' | 'spin' | 'down'
-  | 'pound' | 'charge' | 'jumphammer';
+  | 'pound' | 'charge' | 'jumphammer'
+  | 'lunge' | 'volley' | 'shoryu' | 'hadou';
 
-export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno', 'razor', 'titan'];
+export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno', 'razor', 'titan', 'vector'];
 
 export const WALK_FRAMES: SpriteFrame[] = ['walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6'];
 const WALK_FRAMES_SHORT: SpriteFrame[] = ['walk1', 'walk2', 'walk3'];
@@ -40,7 +45,8 @@ const CHAR_SPAN: Record<SpriteChar, number> = {
   luna: 1522,
   bruno: 1540,
   razor: 1558,
-  titan: 1551
+  titan: 1551,
+  vector: 1552
 };
 
 /**
@@ -48,8 +54,9 @@ const CHAR_SPAN: Record<SpriteChar, number> = {
  * BRUNO is a head taller and far broader than REX / LUNA, matching the pixel build 'big'.
  * RAZOR's entity scale (1.12) multiplies on top of this, matching the pixel boss build.
  * TITAN uses the same base height; its entity scale (1.2) makes the figure read larger than RAZOR.
+ * VECTOR uses the same base height; its entity scale (1.13) keeps the suited silhouette close to RAZOR.
  */
-const CHAR_HEIGHT: Record<SpriteChar, number> = { rex: 48, luna: 48, bruno: 53, razor: 60, titan: 60 };
+const CHAR_HEIGHT: Record<SpriteChar, number> = { rex: 48, luna: 48, bruno: 53, razor: 60, titan: 60, vector: 60 };
 const charScale = (char: SpriteChar) => CHAR_HEIGHT[char] / CHAR_SPAN[char];
 
 const PLAYER_FILES: Partial<Record<SpriteFrame, string>> = {
@@ -100,12 +107,28 @@ const TITAN_FILES: Partial<Record<SpriteFrame, string>> = {
   walk3: 'walk3.webp'
 };
 
+/** VECTOR only ships the frames its boss move set actually uses. */
+const VECTOR_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  slash: 'slash.webp',
+  lunge: 'lunge.webp',
+  volley: 'volley.webp',
+  shoryu: 'shoryu.webp',
+  hadou: 'hadou.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
 const CHAR_FILES: Record<SpriteChar, Partial<Record<SpriteFrame, string>>> = {
   rex: PLAYER_FILES,
   luna: PLAYER_FILES,
   bruno: PLAYER_FILES,
   razor: RAZOR_FILES,
-  titan: TITAN_FILES
+  titan: TITAN_FILES,
+  vector: VECTOR_FILES
 };
 
 /** ~11 frames per second → one full stride loop lasts about 0.55 s. */
@@ -116,7 +139,8 @@ const images: Record<SpriteChar, Map<SpriteFrame, HTMLImageElement>> = {
   luna: new Map(),
   bruno: new Map(),
   razor: new Map(),
-  titan: new Map()
+  titan: new Map(),
+  vector: new Map()
 };
 let preloadStarted = false;
 
@@ -153,7 +177,7 @@ export function spriteReady(char: string): boolean {
 }
 
 export function isSpriteChar(char: string): char is SpriteChar {
-  return char === 'rex' || char === 'luna' || char === 'bruno' || char === 'razor' || char === 'titan';
+  return char === 'rex' || char === 'luna' || char === 'bruno' || char === 'razor' || char === 'titan' || char === 'vector';
 }
 
 /** Which baked pose to use for a player state, or null to fall back to the pixel renderer. */
@@ -195,21 +219,23 @@ export function frameForState(o: { state?: string; pose?: string; weapon?: strin
 /** Boss move ids → baked frame. */
 const BOSS_ATTACKS: Partial<Record<SpriteChar, Record<string, SpriteFrame>>> = {
   razor: { slash: 'slash', sweep: 'sweep', spin: 'spin', dash: 'dash' },
-  titan: { heavy: 'heavy', pound: 'pound', charge: 'charge', jumphammer: 'jumphammer' }
+  titan: { heavy: 'heavy', pound: 'pound', charge: 'charge', jumphammer: 'jumphammer' },
+  vector: { slash: 'slash', lunge: 'lunge', volley: 'volley', shoryu: 'shoryu', hadou: 'hadou' }
 };
 
 const BOSS_ATTACK_FALLBACK: Partial<Record<SpriteChar, SpriteFrame>> = {
   razor: 'slash',
-  titan: 'heavy'
+  titan: 'heavy',
+  vector: 'slash'
 };
 
-function isSpriteBoss(type: string | undefined): type is 'razor' | 'titan' {
-  return type === 'razor' || type === 'titan';
+function isSpriteBoss(type: string | undefined): type is 'razor' | 'titan' | 'vector' {
+  return type === 'razor' || type === 'titan' || type === 'vector';
 }
 
 /**
  * Which baked pose to use for an enemy state, or null to fall back to the pixel renderer.
- * RAZOR and TITAN have sprite skins; every other enemy returns null.
+ * RAZOR, TITAN, and VECTOR have sprite skins; every other enemy returns null.
  */
 export function frameForEnemy(o: { type?: string; state?: string; attackId?: string | null }): SpriteFrame | null {
   if (!isSpriteBoss(o.type)) return null;
@@ -234,7 +260,7 @@ export function frameForEnemy(o: { type?: string; state?: string; attackId?: str
 }
 
 export function walkFrame(anim: number, char: SpriteChar = 'rex'): SpriteFrame {
-  const set = char === 'razor' || char === 'titan' ? WALK_FRAMES_SHORT : WALK_FRAMES;
+  const set = char === 'razor' || char === 'titan' || char === 'vector' ? WALK_FRAMES_SHORT : WALK_FRAMES;
   const n = set.length;
   return set[((Math.floor(anim * WALK_FPS) % n) + n) % n];
 }
