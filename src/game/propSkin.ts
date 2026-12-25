@@ -124,6 +124,120 @@ export function drawRealisticItem(
   return true;
 }
 
+type HeldWeapon = 'pipe' | 'knife' | 'pistol';
+
+/** Held size close to the pixel weapons; grip is a fraction of the cutout. */
+const HELD_DRAW: Record<HeldWeapon, {
+  w: number;
+  gripX: number;
+  gripY: number;
+  flip: boolean;
+  idleRot: number;
+  attackRot: number;
+}> = {
+  pipe: { w: 18, gripX: 0.18, gripY: 0.50, flip: false, idleRot: 0.02, attackRot: 0.0 },
+  // Cutout handle sits at the top-right; flip and lift the blade so it leaves the fist forward.
+  knife: { w: 16, gripX: 0.84, gripY: 0.18, flip: true, idleRot: -1.48, attackRot: -0.92 },
+  // Source pistol points left; flip so the barrel aims forward from the grip.
+  pistol: { w: 18, gripX: 0.78, gripY: 0.70, flip: true, idleRot: 0.06, attackRot: 0.02 }
+};
+
+function isHeldWeapon(weapon: string | null | undefined): weapon is HeldWeapon {
+  return weapon === 'pipe' || weapon === 'knife' || weapon === 'pistol';
+}
+
+export function heldRealisticWeaponReady(weapon: string | null | undefined): boolean {
+  return realisticOn() && isHeldWeapon(weapon) && !!readyImage(weapon);
+}
+
+function heldHand(pose: string, ext: number, charKey?: string | null): { hx: number; hy: number } {
+  // Match Art.computePose front-hand positions so the cutout sits in the fist.
+  const slim = charKey === 'luna';
+  const big = charKey === 'bruno';
+  const height = big ? 45 : slim ? 39 : 41;
+  const headH = big ? 10 : slim ? 8 : 9;
+  const torsoW = big ? 17 : slim ? 10 : 12;
+  const shY = -height + headH + 1 + 3;
+  const fsX = torsoW * 0.34;
+  const reach = Math.max(0, Math.min(1, ext == null ? 1 : ext));
+  if (pose === 'punch1' || pose === 'heavy') {
+    return { hx: fsX + 8 + 14 * reach, hy: shY + 1 };
+  }
+  if (pose === 'punch2') {
+    return { hx: fsX + 1, hy: shY + 7 };
+  }
+  if (pose === 'special') {
+    return { hx: fsX + 13, hy: shY - 3 };
+  }
+  if (pose === 'grab') {
+    return { hx: fsX + 11, hy: shY + 2 };
+  }
+  if (pose === 'throw') {
+    return { hx: fsX + 9, hy: shY - 11 };
+  }
+  if (pose === 'hurt') {
+    return { hx: fsX - 1, hy: shY - 6 };
+  }
+  if (pose === 'run') {
+    return { hx: fsX + 6, hy: shY + 6 };
+  }
+  if (pose === 'walk') {
+    return { hx: fsX + 3, hy: shY + 12 };
+  }
+  if (pose === 'jump' || pose === 'jumpkick') {
+    return { hx: fsX + 7, hy: shY + (pose === 'jump' ? -1 : 2) };
+  }
+  return { hx: fsX + 3, hy: shY + 12 };
+}
+
+/**
+ * Overlay the sheet cutout in the player's hand.
+ * Local +x is facing direction; grip sits on the lead fist.
+ */
+export function drawHeldRealisticWeapon(
+  g: CanvasRenderingContext2D,
+  o: {
+    x: number;
+    y: number;
+    z?: number;
+    facing: number;
+    scale?: number;
+    weapon: string | null | undefined;
+    pose: string;
+    ext?: number;
+    alpha?: number;
+    flash?: boolean;
+    charKey?: string | null;
+  }
+): boolean {
+  if (!heldRealisticWeaponReady(o.weapon) || !isHeldWeapon(o.weapon)) return false;
+  if (o.pose === 'down' || o.pose === 'dead') return false;
+  const img = readyImage(o.weapon);
+  if (!img) return false;
+
+  const spec = HELD_DRAW[o.weapon];
+  const dw = spec.w;
+  const dh = spec.w * (img.naturalHeight / img.naturalWidth);
+  const attacking = o.pose === 'punch1' || o.pose === 'punch2' || o.pose === 'special' || o.pose === 'heavy';
+  const rot = attacking ? spec.attackRot : spec.idleRot;
+  const hand = heldHand(o.pose, o.ext == null ? 0 : o.ext, o.charKey);
+  const scale = o.scale == null ? 1 : o.scale;
+
+  g.save();
+  if (o.alpha != null) g.globalAlpha = o.alpha;
+  if (o.flash) g.filter = 'brightness(2.4) saturate(.45) contrast(.9)';
+  g.translate(Math.round(o.x), Math.round(o.y - (o.z || 0)));
+  g.scale((o.facing == null ? 1 : o.facing) * scale, scale);
+  g.translate(hand.hx, hand.hy);
+  g.rotate(rot);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  if (spec.flip) g.scale(-1, 1);
+  g.drawImage(img, -spec.gripX * dw, -spec.gripY * dh, dw, dh);
+  g.restore();
+  return true;
+}
+
 /** Draw a crate or barrel with its base on y. Keeps hit-flash and upgrade outline. */
 export function drawRealisticCrate(
   g: CanvasRenderingContext2D,
