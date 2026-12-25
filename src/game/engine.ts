@@ -7,6 +7,7 @@ import {
   drawSprite, preloadSprites, frameForState, frameForEnemy, walkFrame, isSpriteChar, isSpriteEnemy, isRestFrame, isStrideStart,
   type SpriteChar, type SpriteFrame
 } from './spriteSkin';
+import { preloadProps, drawHeldRealisticWeapon, heldRealisticWeaponReady } from './propSkin';
 
 export const SETTINGS_TABS = ['audio', 'controls', 'rank', 'guide', 'about'];
 export const PLAYER_KEYS = ['rex', 'luna', 'bruno'];
@@ -5037,17 +5038,24 @@ const STEP = 1 / 60;
     const drewSprite = !!(skinChar && spritePose) && drawSprite(ctx, skinChar, spritePose, {
       x: sx, y: e.y, z: e.z || 0, facing: e.facing, scale, alpha, flash
     });
+    const playerHeld = e.kind === 'player' && e.state !== 'dashattack' && heldRealisticWeaponReady(e.weapon);
     if (!drewSprite) {
       Art.drawFighter(ctx, {
         x: sx, y: e.y, z: e.z || 0, facing: e.facing, scale,
         char: e.char, pose: po.pose, ext: po.ext,
         anim: e.anim, flash, alpha,
-        weapon: (e.kind === 'player' && e.state === 'dashattack') ? null : (e.weapon || null),
+        weapon: (e.kind === 'player' && (e.state === 'dashattack' || playerHeld)) ? null : (e.weapon || null),
         // The player's own melee props use the renderer's metal tool branch;
         // enemy weapons keep their existing look.
         tool: e.kind === 'player' && (e.weapon === 'pipe' || e.weapon === 'knife'),
         boss: e.boss, auraColor: e.def && e.def.aura,
         rim: e.kind === 'player' ? e.char.colors.accent : (e.boss ? e.char.colors.accent : null)
+      });
+    }
+    if (playerHeld) {
+      drawHeldRealisticWeapon(ctx, {
+        x: sx, y: e.y, z: e.z || 0, facing: e.facing, scale,
+        weapon: e.weapon, pose: po.pose, ext: po.ext, alpha, flash, charKey: e.charKey
       });
     }
   }
@@ -6085,6 +6093,7 @@ const STEP = 1 / 60;
 
     G.titleVisuals = Art.buildStage(0, 2460);
     preloadSprites();
+    preloadProps();
     loadRealRexPref();
     uiStore.setSettings({ realRex: realRexEnabled });
     loadMusicPack();
