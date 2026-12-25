@@ -1,5 +1,6 @@
 // @ts-nocheck — ported verbatim from legacy js/art.js (procedural pixel art)
 import { drawRealisticItem, drawRealisticCrate } from './propSkin';
+import { drawRealStage } from './stageSkin';
 
   const TAU = Math.PI * 2;
   const INK = '#100b16';
@@ -2159,19 +2160,25 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
     return vis;
   }
 
-  function drawBackground(g, index, vis, camX, t, W, H) {
-    g.drawImage(vis.sky, 0, 0, W, H);
-    // far parallax
-    const farW = vis.far.width;
-    let off = (camX * 0.13) % farW;
-    for (let x = -off; x < W; x += farW) g.drawImage(vis.far, Math.round(x), 0);
-    // mid parallax
-    const midW = vis.mid.width;
-    off = (camX * 0.37) % midW;
-    for (let x = -off; x < W; x += midW) g.drawImage(vis.mid, Math.round(x), 0);
+  function drawBackground(g, index, vis, camX, t, W, H, realistic) {
+    const usedReal = !!(realistic && drawRealStage(g, index, camX, W, H));
+    const fx = usedReal ? 0.52 : 1;
+    if (!usedReal) {
+      g.drawImage(vis.sky, 0, 0, W, H);
+      // far parallax
+      const farW = vis.far.width;
+      let off = (camX * 0.13) % farW;
+      for (let x = -off; x < W; x += farW) g.drawImage(vis.far, Math.round(x), 0);
+      // mid parallax
+      const midW = vis.mid.width;
+      off = (camX * 0.37) % midW;
+      for (let x = -off; x < W; x += midW) g.drawImage(vis.mid, Math.round(x), 0);
+    }
 
     // dynamic lights in the midground
     if (vis.ambient === 'subway') {
+      g.save();
+      g.globalAlpha = fx;
       for (const l of vis.lights) {
         const sx = (l.x - camX * 0.37) % 1440;
         if (sx < -80 || sx > W + 80) continue;
@@ -2182,17 +2189,19 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
         g.fillStyle = grd;
         g.fillRect(sx - 50, 0, 100, 95);
       }
+      g.restore();
     } else if (vis.ambient === 'roof') {
       // sun haze
       const haze = g.createLinearGradient(0, 50, 0, 180);
-      haze.addColorStop(0, 'rgba(255,171,98,0.05)');
-      haze.addColorStop(0.55, 'rgba(255,128,80,0.11)');
+      haze.addColorStop(0, `rgba(255,171,98,${0.05 * fx})`);
+      haze.addColorStop(0.55, `rgba(255,128,80,${0.11 * fx})`);
       haze.addColorStop(1, 'rgba(255,128,80,0)');
       g.fillStyle = haze; g.fillRect(0, 40, W, 160);
     } else if (vis.ambient === 'club') {
       // moving spotlights sweeping the dance floor
       g.save();
       g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = fx;
       for (const l of vis.clubLights) {
         const sx = (l.x - camX * 0.37) % 1440;
         if (sx < -140 || sx > W + 140) continue;
@@ -2214,6 +2223,7 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
     } else if (vis.ambient === 'house') {
       g.save();
       g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = fx;
       for (const l of vis.houseLights) {
         const sx = (l.x - camX * 0.37) % 1440;
         if (sx < -120 || sx > W + 120) continue;
@@ -2227,15 +2237,15 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
       g.restore();
     } else if (vis.ambient === 'finale') {
       const haze = g.createLinearGradient(0, 40, 0, 190);
-      haze.addColorStop(0, 'rgba(255,38,79,.08)');
-      haze.addColorStop(.55, 'rgba(120,10,32,.12)');
+      haze.addColorStop(0, `rgba(255,38,79,${.08 * fx})`);
+      haze.addColorStop(.55, `rgba(120,10,32,${.12 * fx})`);
       haze.addColorStop(1, 'rgba(255,38,79,0)');
       g.fillStyle = haze; g.fillRect(0, 30, W, 170);
       // distant lightning behind the eclipse
       const strike = Math.sin(t * 1.7) + Math.sin(t * 4.3);
       if (strike > 1.86) {
         g.save();
-        g.globalAlpha = .3;
+        g.globalAlpha = .3 * fx;
         g.strokeStyle = '#ff6b7f';
         g.lineWidth = 1;
         g.beginPath();
@@ -2249,23 +2259,23 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
 
     // ground crop
     const gy = 170;
-    g.drawImage(vis.ground, camX, 0, W, 100, 0, gy, W, 100);
+    if (!usedReal) g.drawImage(vis.ground, camX, 0, W, 100, 0, gy, W, 100);
     // soft mist at ground level
     const mist = g.createLinearGradient(0, gy - 4, 0, gy + 35);
     if (vis.ambient === 'roof') {
-      mist.addColorStop(0, 'rgba(255,150,100,.06)');
+      mist.addColorStop(0, `rgba(255,150,100,${.06 * fx})`);
       mist.addColorStop(1, 'rgba(255,150,100,0)');
     } else if (vis.ambient === 'subway') {
-      mist.addColorStop(0, 'rgba(140,210,190,.05)');
+      mist.addColorStop(0, `rgba(140,210,190,${.05 * fx})`);
       mist.addColorStop(1, 'rgba(140,210,190,0)');
     } else if (vis.ambient === 'club') {
-      mist.addColorStop(0, 'rgba(255,79,163,.08)');
+      mist.addColorStop(0, `rgba(255,79,163,${.08 * fx})`);
       mist.addColorStop(1, 'rgba(79,245,255,0)');
     } else if (vis.ambient === 'finale') {
-      mist.addColorStop(0, 'rgba(255,38,79,.09)');
+      mist.addColorStop(0, `rgba(255,38,79,${.09 * fx})`);
       mist.addColorStop(1, 'rgba(255,211,77,0)');
     } else {
-      mist.addColorStop(0, 'rgba(130,90,180,.08)');
+      mist.addColorStop(0, `rgba(130,90,180,${.08 * fx})`);
       mist.addColorStop(1, 'rgba(130,90,180,0)');
     }
     g.fillStyle = mist; g.fillRect(0, gy - 4, W, 38);
@@ -2277,7 +2287,7 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
       for (const r of vis.rain) {
         const x = ((r.x - camX * 0.55 - t * 17) % W + W) % W;
         const y = ((r.y + t * r.speed) % (H + 30)) - 15;
-        g.globalAlpha = r.alpha;
+        g.globalAlpha = r.alpha * fx;
         g.strokeStyle = '#a9d8ff';
         g.lineWidth = 1;
         g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2.5, y + r.len); g.stroke();
@@ -2286,14 +2296,14 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
       // neon glow wash
       const glow = g.createLinearGradient(0, 150, 0, 270);
       glow.addColorStop(0, 'rgba(255,46,99,0)');
-      glow.addColorStop(1, 'rgba(255,46,99,.045)');
+      glow.addColorStop(1, `rgba(255,46,99,${.045 * fx})`);
       g.fillStyle = glow; g.fillRect(0, 140, W, 130);
     } else if (vis.ambient === 'subway') {
       for (let i = 0; i < 26; i++) {
         const p = vis.motes[i];
         const x = (p.x + Math.sin(t * 0.5 + p.phase) * 14) % W;
         const y = (p.y + t * p.speed * 0.4) % H;
-        g.globalAlpha = 0.16;
+        g.globalAlpha = 0.16 * fx;
         g.fillStyle = '#d6efdf';
         g.fillRect(x, y, p.size, p.size);
       }
@@ -2304,7 +2314,7 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
         const p = vis.motes[i];
         const x = (p.x + t * p.speed * 0.6 + Math.sin(t + p.phase) * 20) % W;
         const y = ((p.y - t * p.speed * 0.9) % H + H) % H;
-        g.globalAlpha = 0.15 + (Math.sin(t * 2 + p.phase) + 1) * 0.12;
+        g.globalAlpha = (0.15 + (Math.sin(t * 2 + p.phase) + 1) * 0.12) * fx;
         g.fillStyle = i % 3 === 0 ? '#ffd56a' : '#ff8a62';
         g.fillRect(x, y, p.size, p.size);
       }
@@ -2315,7 +2325,7 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
         const p = vis.motes[i];
         const x = (p.x + Math.sin(t * .6 + p.phase) * 12) % W;
         const y = ((p.y + t * p.speed * .35) % H + H) % H;
-        g.globalAlpha = .12 + (Math.sin(t * 3 + p.phase) + 1) * .1;
+        g.globalAlpha = (.12 + (Math.sin(t * 3 + p.phase) + 1) * .1) * fx;
         g.fillStyle = i % 3 === 0 ? '#4ff5ff' : '#ff8ac4';
         g.fillRect(x, y, p.size, p.size);
       }
@@ -2326,7 +2336,7 @@ import { drawRealisticItem, drawRealisticCrate } from './propSkin';
         const p = vis.finaleMotes[i];
         const x = (p.x + t * p.speed * .6 + Math.sin(t + p.phase) * 18) % W;
         const y = ((p.y - t * p.speed * .8) % H + H) % H;
-        g.globalAlpha = .16 + (Math.sin(t * 2.4 + p.phase) + 1) * .14;
+        g.globalAlpha = (.16 + (Math.sin(t * 2.4 + p.phase) + 1) * .14) * fx;
         g.fillStyle = i % 4 === 0 ? '#ffd34d' : '#ff4b5e';
         g.fillRect(x, y, p.size, p.size);
       }
