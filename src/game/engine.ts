@@ -16,6 +16,7 @@ let canvas: any = null;
 let ctx: any = null;
 
 const W = 480, H = 270;
+const RENDER_SCALE = 4;
 const FLOOR_TOP = 196;
 const FLOOR_BOTTOM = 252;
 const GRAVITY = 620;
@@ -4527,6 +4528,7 @@ const STEP = 1 / 60;
   // ————————————————————————————————————————————————
   function render(now) {
     const t = G.time;
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (G.mode === 'title' || G.mode === 'settings' || G.mode === 'difficulty') {
       renderTitle(t);
