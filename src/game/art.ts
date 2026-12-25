@@ -1,4 +1,5 @@
 // @ts-nocheck — ported verbatim from legacy js/art.js (procedural pixel art)
+import { drawRealisticItem, drawRealisticCrate } from './propSkin';
 
   const TAU = Math.PI * 2;
   const INK = '#100b16';
@@ -2334,6 +2335,7 @@
   }
 
   function drawItem(g, x, y, type, t) {
+    if (drawRealisticItem(g, x, y, type, t)) return;
     const bob = Math.sin(t * 5 + x * 0.2) * 1.4;
     const yy = y + bob;
     const heal = type === 'apple' || type === 'burger' || type === 'milk' || type === 'steak';
@@ -2467,6 +2469,7 @@
   }
 
   function drawCrate(g, x, y, type, flash, t, upgrade) {
+    if (drawRealisticCrate(g, x, y, type, flash, t, upgrade)) return;
     const hitShake = flash ? Math.sin(t * 70) * 1.4 : 0;
     g.save();
     g.translate(Math.round(x + hitShake), Math.round(y));
