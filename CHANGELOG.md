@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.0 — 2026-12-25 · RAZOR 写实 Boss 精灵
+
+- RAZOR 成为首个写实皮肤 Boss：定妆锚点（银白莫西干、苍白肤色、右脸长疤、灰色长风衣高立领、猩红围巾、黑手套与黑皮靴，右向 3/4，手持长刀），派生 **12 帧**——idle / slash（斜劈）/ sweep（横扫）/ spin（旋转斩）/ dash / jumpkick（跃起斩）/ hurt / super（猩红弯月）/ down（倒地）/ walk1–3（慢速追击）。
+- 规范化：抠图 → 站立身高 1544–1568px（±1%，无需缩放）→ 脚底线 y=1570、下体重心 x=640 落入 1280×1680；横扫、斜劈、旋转斩的横向挥刀范围接近画布边缘已钳制到 8px 边距内；跃起斩按可用空间把腾空抬升从 260px 收敛到 19px，避免头顶出画。
+- 修正两处生成缺陷：待机帧首版出现双刀，重出为单手持刀；倒地帧首版为站姿，重出为仰面平躺。
+- 渲染：`spriteSkin.ts` 支持按角色配置帧集（主角 15 帧 / RAZOR 12 帧）、基准身高（`CHAR_SPAN`）与显示高度（RAZOR 60px，再乘 Boss 实体 scale 1.12）；新增 `frameForEnemy`（状态→帧，Boss 招式 id → slash/sweep/spin/dash）与 `walkFrame(anim, char)` 的短循环分支（RAZOR 3 帧）。
+- 引擎 `drawEntity`：玩家与 RAZOR 共用同一写实绘制路径，`STYLE / 角色画风` 关闭时一并回退像素版；新增资源 `public/images/realistic/razor/` 12 张 WebP（约 1.2MB）。
+
 ## v0.7.0 — 2026-12-25 · BRUNO 写实精灵
 
 - BRUNO 获得与 REX / LUNA 同规格的写实皮肤：定妆锚点（光头、深棕肤色、络腮胡与颊疤、墨绿背心橙金滚边、粗金链、棕皮腰带、深棕工装裤、作战靴、黑半指手套与灰护腕，右向 3/4），派生 15 帧——idle / jab / hook / heavy（过肩重拳）/ dash / jumpkick / hurt / super（陨星断岳）/ walk1–6 / jump。

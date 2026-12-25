@@ -1,9 +1,13 @@
 /**
- * Realistic sprite skins for REX / LUNA / BRUNO — 15 frames each, baked as transparent WebP.
+ * Realistic sprite skins — baked as transparent WebP, one folder per character.
  *
- * Frame set (identical file names for every character):
+ * Players (REX / LUNA / BRUNO) share one 15-frame set:
  *   combat : idle, jab, hook, heavy, dash, jumpkick, hurt, super
  *   motion : walk1–walk6 (6-frame cycle), jump (rise)
+ *
+ * Boss RAZOR carries its own 12-frame set (sword baked into the pose):
+ *   combat : idle, slash, sweep, spin, dash, jumpkick, hurt, super
+ *   motion : walk1–walk3 (slow predatory stride), down (knocked down)
  *
  * Every frame shares one normalised canvas (1280×1680) and one pivot:
  *   pivot.x = 640  → horizontal anchor (lower-body centroid)
@@ -11,28 +15,37 @@
  * so the engine can swap frames without re-aligning anything.
  */
 
-export type SpriteChar = 'rex' | 'luna' | 'bruno';
+export type SpriteChar = 'rex' | 'luna' | 'bruno' | 'razor';
 
 export type SpriteFrame =
   | 'idle' | 'walk1' | 'walk2' | 'walk3' | 'walk4' | 'walk5' | 'walk6'
-  | 'jab' | 'hook' | 'heavy' | 'dash' | 'jump' | 'jumpkick' | 'hurt' | 'super';
+  | 'jab' | 'hook' | 'heavy' | 'dash' | 'jump' | 'jumpkick' | 'hurt' | 'super'
+  | 'slash' | 'sweep' | 'spin' | 'down';
 
-export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno'];
+export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno', 'razor'];
 
 export const WALK_FRAMES: SpriteFrame[] = ['walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6'];
+const WALK_FRAMES_SHORT: SpriteFrame[] = ['walk1', 'walk2', 'walk3'];
 
 export const SPRITE_CANVAS = { w: 1280, h: 1680, pivotX: 640, pivotY: 1570 } as const;
 
-/** Tallest standing reference in the normalised canvas — every frame is scaled relative to this. */
-const REFERENCE_SPAN = 1528;
+/** Standing figure height of each character's idle frame inside the normalised canvas. */
+const CHAR_SPAN: Record<SpriteChar, number> = {
+  rex: 1528,
+  luna: 1522,
+  bruno: 1540,
+  razor: 1558
+};
+
 /**
  * Rendered figure height in logical playfield pixels (pixel-art fighters stand ~41px).
  * BRUNO is a head taller and far broader than REX / LUNA, matching the pixel build 'big'.
+ * RAZOR's entity scale (1.12) multiplies on top of this, matching the pixel boss build.
  */
-const CHAR_HEIGHT: Record<SpriteChar, number> = { rex: 48, luna: 48, bruno: 53 };
-const charScale = (char: SpriteChar) => CHAR_HEIGHT[char] / REFERENCE_SPAN;
+const CHAR_HEIGHT: Record<SpriteChar, number> = { rex: 48, luna: 48, bruno: 53, razor: 60 };
+const charScale = (char: SpriteChar) => CHAR_HEIGHT[char] / CHAR_SPAN[char];
 
-const FRAME_FILES: Record<SpriteFrame, string> = {
+const PLAYER_FILES: Record<SpriteFrame, string> = {
   idle: 'idle.webp',
   jab: 'jab.webp',
   hook: 'hook.webp',
@@ -47,7 +60,34 @@ const FRAME_FILES: Record<SpriteFrame, string> = {
   walk4: 'walk4.webp',
   walk5: 'walk5.webp',
   walk6: 'walk6.webp',
-  jump: 'jump.webp'
+  jump: 'jump.webp',
+  slash: 'slash.webp',
+  sweep: 'sweep.webp',
+  spin: 'spin.webp',
+  down: 'down.webp'
+};
+
+/** RAZOR only ships the frames its boss move set actually uses. */
+const RAZOR_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  slash: 'slash.webp',
+  sweep: 'sweep.webp',
+  spin: 'spin.webp',
+  dash: 'dash.webp',
+  jumpkick: 'jumpkick.webp',
+  hurt: 'hurt.webp',
+  super: 'super.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+const CHAR_FILES: Record<SpriteChar, Partial<Record<SpriteFrame, string>>> = {
+  rex: PLAYER_FILES,
+  luna: PLAYER_FILES,
+  bruno: PLAYER_FILES,
+  razor: RAZOR_FILES
 };
 
 /** ~11 frames per second → one full stride loop lasts about 0.55 s. */
@@ -56,22 +96,26 @@ export const WALK_FPS = 11;
 const images: Record<SpriteChar, Map<SpriteFrame, HTMLImageElement>> = {
   rex: new Map(),
   luna: new Map(),
-  bruno: new Map()
+  bruno: new Map(),
+  razor: new Map()
 };
 let preloadStarted = false;
 
-function frameUrl(char: SpriteChar, frame: SpriteFrame): string {
-  return `images/realistic/${char}/${FRAME_FILES[frame]}`;
+function frameUrl(char: SpriteChar, file: string): string {
+  return `images/realistic/${char}/${file}`;
 }
 
 export function preloadSprites(): void {
   if (preloadStarted || typeof Image === 'undefined') return;
   preloadStarted = true;
   for (const char of SPRITE_CHARS) {
-    for (const frame of Object.keys(FRAME_FILES) as SpriteFrame[]) {
+    const files = CHAR_FILES[char];
+    for (const frame of Object.keys(files) as SpriteFrame[]) {
+      const file = files[frame];
+      if (!file) continue;
       const img = new Image();
       img.decoding = 'async';
-      img.src = frameUrl(char, frame);
+      img.src = frameUrl(char, file);
       images[char].set(frame, img);
     }
   }
@@ -84,13 +128,13 @@ function readyFrame(char: SpriteChar, frame: SpriteFrame): HTMLImageElement | nu
 
 /** True once a character's idle frame is decoded — used by the select-screen preview. */
 export function spriteReady(char: string): boolean {
-  if (char !== 'rex' && char !== 'luna' && char !== 'bruno') return false;
+  if (!isSpriteChar(char)) return false;
   preloadSprites();
   return readyFrame(char, 'idle') !== null;
 }
 
 export function isSpriteChar(char: string): char is SpriteChar {
-  return char === 'rex' || char === 'luna' || char === 'bruno';
+  return char === 'rex' || char === 'luna' || char === 'bruno' || char === 'razor';
 }
 
 /** Which baked pose to use for a player state, or null to fall back to the pixel renderer. */
@@ -129,9 +173,42 @@ export function frameForState(o: { state?: string; pose?: string; weapon?: strin
   }
 }
 
-export function walkFrame(anim: number): SpriteFrame {
-  const n = WALK_FRAMES.length;
-  return WALK_FRAMES[((Math.floor(anim * WALK_FPS) % n) + n) % n];
+/** Boss move ids → baked frame. RAZOR is the only sprite boss for now. */
+const RAZOR_ATTACKS: Record<string, SpriteFrame> = {
+  slash: 'slash',
+  sweep: 'sweep',
+  spin: 'spin',
+  dash: 'dash'
+};
+
+/**
+ * Which baked pose to use for an enemy state, or null to fall back to the pixel renderer.
+ * Only RAZOR currently has a sprite skin; every other enemy returns null.
+ */
+export function frameForEnemy(o: { type?: string; state?: string; attackId?: string | null }): SpriteFrame | null {
+  if (o.type !== 'razor') return null;
+  switch (o.state) {
+    case 'dead':
+    case 'down':
+    case 'thrown':
+      return 'down';
+    case 'hurt':
+    case 'grabbed':
+      return 'hurt';
+    case 'attack':
+      return RAZOR_ATTACKS[o.attackId || ''] || 'slash';
+    case 'chase':
+    case 'enter':
+      return 'walk1';
+    default:
+      return 'idle';
+  }
+}
+
+export function walkFrame(anim: number, char: SpriteChar = 'rex'): SpriteFrame {
+  const set = char === 'razor' ? WALK_FRAMES_SHORT : WALK_FRAMES;
+  const n = set.length;
+  return set[((Math.floor(anim * WALK_FPS) % n) + n) % n];
 }
 
 export interface SpriteDraw {

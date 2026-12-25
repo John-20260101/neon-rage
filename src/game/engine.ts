@@ -3,7 +3,7 @@
 import { Art } from './art';
 import { Sound } from './audio';
 import { uiStore } from './uiStore';
-import { drawSprite, preloadSprites, frameForState, walkFrame, isSpriteChar } from './spriteSkin';
+import { drawSprite, preloadSprites, frameForState, frameForEnemy, walkFrame, isSpriteChar, type SpriteChar, type SpriteFrame } from './spriteSkin';
 
 export const SETTINGS_TABS = ['audio', 'controls', 'rank', 'guide', 'about'];
 export const PLAYER_KEYS = ['rex', 'luna', 'bruno'];
@@ -4967,13 +4967,26 @@ const STEP = 1 / 60;
     Art.drawShadow(ctx, sx, e.y, e.z || 0, scale, e.kind === 'player' ? .38 : .32);
     drawVprimeAura(e, sx);
     const po = entityPose(e);
-    const skinChar = e.kind === 'player' && realRexEnabled && isSpriteChar(e.charKey) ? e.charKey : null;
-    let spritePose = skinChar
-      ? frameForState({ state: e.state, pose: po.pose, weapon: e.weapon || null })
-      : null;
-    // Walking keeps state 'idle' — detect ground movement and run the 6-frame stride.
+    const isPlayer = e.kind === 'player';
+    let skinChar: SpriteChar | null = null;
+    let spritePose: SpriteFrame | null = null;
+    if (realRexEnabled) {
+      if (isPlayer && isSpriteChar(e.charKey)) {
+        skinChar = e.charKey;
+        spritePose = frameForState({ state: e.state, pose: po.pose, weapon: e.weapon || null });
+      } else if (!isPlayer && e.type === 'razor') {
+        // Boss RAZOR carries its own 12-frame set (sword baked into the pose).
+        skinChar = 'razor';
+        spritePose = frameForEnemy({ type: e.type, state: e.state, attackId: e.attack && e.attack.id ? e.attack.id : null });
+      }
+    }
+    // Walking keeps state 'idle' — detect ground movement and run the stride.
     if (spritePose === 'idle' && skinChar && !(e.z > 0) && Math.abs(e.vx || 0) > 18) {
-      spritePose = walkFrame(e.anim);
+      spritePose = walkFrame(e.anim, skinChar);
+    }
+    // RAZOR's chase state runs its slow 3-frame stride instead of a static frame.
+    if (skinChar === 'razor' && spritePose === 'walk1' && !(e.z > 0)) {
+      spritePose = walkFrame(e.anim, 'razor');
     }
     drawDashAura(e, sx);
     if (e.kind === 'player' && (e.state === 'special' || e.state === 'dashattack')) {
