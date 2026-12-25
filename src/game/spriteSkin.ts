@@ -22,13 +22,27 @@
  *   NYX combat   : idle, jab, tornado, dive, hurt, down
  *   motion       : walk1–walk3 (chase stride)
  *
+ * Boss THE HOUSE carries an 11-frame set:
+ *   combat : idle, cardSlash, cardFan, chipToss, allIn, roulette, hurt, down
+ *   motion : walk1–walk3 (chase stride)
+ *
+ * Final boss V-PRIME carries an 18-frame set split by phase:
+ *   phase 1 (machine gun) : aim, gwalk1–gwalk3, mg, jab
+ *   phase 2 (bare-handed) : idle, walk1–walk3, heavycombo, dashpunch
+ *   phase 3 (flight)      : hover, airvolley, talon, slam
+ *   shared                : hurt, down
+ *
+ * Street thug PUNK carries a 7-frame set:
+ *   combat : idle, jab, hurt, down
+ *   motion : walk1–walk3
+ *
  * Every frame shares one normalised canvas (1280×1680) and one pivot:
  *   pivot.x = 640  → horizontal anchor (lower-body centroid)
  *   pivot.y = 1570 → ground line (lowest sole pixel; jumpkick, shoryu and dive carry an airborne gap)
  * so the engine can swap frames without re-aligning anything.
  */
 
-export type SpriteChar = 'rex' | 'luna' | 'bruno' | 'razor' | 'titan' | 'vector' | 'raven' | 'nyx';
+export type SpriteChar = 'rex' | 'luna' | 'bruno' | 'razor' | 'titan' | 'vector' | 'raven' | 'nyx' | 'house' | 'vprime' | 'punk';
 
 export type SpriteFrame =
   | 'idle' | 'walk1' | 'walk2' | 'walk3' | 'walk4' | 'walk5' | 'walk6'
@@ -36,12 +50,16 @@ export type SpriteFrame =
   | 'slash' | 'sweep' | 'spin' | 'down'
   | 'pound' | 'charge' | 'jumphammer'
   | 'lunge' | 'volley' | 'shoryu' | 'hadou'
-  | 'flurry' | 'blink' | 'tornado' | 'dive';
+  | 'flurry' | 'blink' | 'tornado' | 'dive'
+  | 'cardSlash' | 'cardFan' | 'chipToss' | 'allIn' | 'roulette'
+  | 'aim' | 'gwalk1' | 'gwalk2' | 'gwalk3' | 'mg' | 'heavycombo' | 'dashpunch'
+  | 'hover' | 'airvolley' | 'talon' | 'slam';
 
-export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno', 'razor', 'titan', 'vector', 'raven', 'nyx'];
+export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno', 'razor', 'titan', 'vector', 'raven', 'nyx', 'house', 'vprime', 'punk'];
 
 export const WALK_FRAMES: SpriteFrame[] = ['walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6'];
 const WALK_FRAMES_SHORT: SpriteFrame[] = ['walk1', 'walk2', 'walk3'];
+const GUN_WALK_FRAMES: SpriteFrame[] = ['gwalk1', 'gwalk2', 'gwalk3'];
 
 export const SPRITE_CANVAS = { w: 1280, h: 1680, pivotX: 640, pivotY: 1570 } as const;
 
@@ -54,7 +72,10 @@ const CHAR_SPAN: Record<SpriteChar, number> = {
   titan: 1551,
   vector: 1552,
   raven: 1552,
-  nyx: 1553
+  nyx: 1553,
+  house: 1546,
+  vprime: 1547,
+  punk: 1495
 };
 
 /**
@@ -64,8 +85,12 @@ const CHAR_SPAN: Record<SpriteChar, number> = {
  * TITAN uses the same base height; its entity scale (1.2) makes the figure read larger than RAZOR.
  * VECTOR uses the same base height; its entity scale (1.13) keeps the suited silhouette close to RAZOR.
  * RAVEN and NYX share that boss base; their slimmer builds stay readable beside the player.
+ * THE HOUSE and V-PRIME share the same boss base as well.
+ * PUNK is a regular-build street thug, so it matches the player height.
  */
-const CHAR_HEIGHT: Record<SpriteChar, number> = { rex: 48, luna: 48, bruno: 53, razor: 60, titan: 60, vector: 60, raven: 60, nyx: 60 };
+const CHAR_HEIGHT: Record<SpriteChar, number> = {
+  rex: 48, luna: 48, bruno: 53, razor: 60, titan: 60, vector: 60, raven: 60, nyx: 60, house: 60, vprime: 60, punk: 48
+};
 const charScale = (char: SpriteChar) => CHAR_HEIGHT[char] / CHAR_SPAN[char];
 
 const PLAYER_FILES: Partial<Record<SpriteFrame, string>> = {
@@ -157,6 +182,54 @@ const NYX_FILES: Partial<Record<SpriteFrame, string>> = {
   walk3: 'walk3.webp'
 };
 
+/** THE HOUSE only ships the frames its card-dealer move set actually uses. */
+const HOUSE_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  cardSlash: 'cardSlash.webp',
+  cardFan: 'cardFan.webp',
+  chipToss: 'chipToss.webp',
+  allIn: 'allIn.webp',
+  roulette: 'roulette.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** V-PRIME ships one pose group per phase (gun, bare-handed, flight). */
+const VPRIME_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  aim: 'aim.webp',
+  mg: 'mg.webp',
+  jab: 'jab.webp',
+  heavycombo: 'heavycombo.webp',
+  dashpunch: 'dashpunch.webp',
+  hover: 'hover.webp',
+  airvolley: 'airvolley.webp',
+  talon: 'talon.webp',
+  slam: 'slam.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp',
+  gwalk1: 'gwalk1.webp',
+  gwalk2: 'gwalk2.webp',
+  gwalk3: 'gwalk3.webp'
+};
+
+/** PUNK only throws jabs, so it ships the minimal enemy set. */
+const PUNK_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  jab: 'jab.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
 const CHAR_FILES: Record<SpriteChar, Partial<Record<SpriteFrame, string>>> = {
   rex: PLAYER_FILES,
   luna: PLAYER_FILES,
@@ -165,7 +238,10 @@ const CHAR_FILES: Record<SpriteChar, Partial<Record<SpriteFrame, string>>> = {
   titan: TITAN_FILES,
   vector: VECTOR_FILES,
   raven: RAVEN_FILES,
-  nyx: NYX_FILES
+  nyx: NYX_FILES,
+  house: HOUSE_FILES,
+  vprime: VPRIME_FILES,
+  punk: PUNK_FILES
 };
 
 /** ~11 frames per second → one full stride loop lasts about 0.55 s. */
@@ -179,7 +255,10 @@ const images: Record<SpriteChar, Map<SpriteFrame, HTMLImageElement>> = {
   titan: new Map(),
   vector: new Map(),
   raven: new Map(),
-  nyx: new Map()
+  nyx: new Map(),
+  house: new Map(),
+  vprime: new Map(),
+  punk: new Map()
 };
 let preloadStarted = false;
 
@@ -216,7 +295,7 @@ export function spriteReady(char: string): boolean {
 }
 
 export function isSpriteChar(char: string): char is SpriteChar {
-  return char === 'rex' || char === 'luna' || char === 'bruno' || char === 'razor' || char === 'titan' || char === 'vector' || char === 'raven' || char === 'nyx';
+  return (SPRITE_CHARS as string[]).includes(char);
 }
 
 /** Which baked pose to use for a player state, or null to fall back to the pixel renderer. */
@@ -255,13 +334,19 @@ export function frameForState(o: { state?: string; pose?: string; weapon?: strin
   }
 }
 
-/** Boss move ids → baked frame. */
+/** Enemy move ids → baked frame. */
 const BOSS_ATTACKS: Partial<Record<SpriteChar, Record<string, SpriteFrame>>> = {
   razor: { slash: 'slash', sweep: 'sweep', spin: 'spin', dash: 'dash' },
   titan: { heavy: 'heavy', pound: 'pound', charge: 'charge', jumphammer: 'jumphammer' },
   vector: { slash: 'slash', lunge: 'lunge', volley: 'volley', shoryu: 'shoryu', hadou: 'hadou' },
   raven: { flurry: 'flurry', slash: 'slash', blink: 'blink' },
-  nyx: { jab: 'jab', tornado: 'tornado', dive: 'dive' }
+  nyx: { jab: 'jab', tornado: 'tornado', dive: 'dive' },
+  house: { cardSlash: 'cardSlash', cardFan: 'cardFan', chipToss: 'chipToss', allIn: 'allIn', roulette: 'roulette' },
+  vprime: {
+    mg: 'mg', jab: 'jab', heavycombo: 'heavycombo', dashpunch: 'dashpunch',
+    airvolley: 'airvolley', talon: 'talon', slam: 'slam'
+  },
+  punk: { jab: 'jab' }
 };
 
 const BOSS_ATTACK_FALLBACK: Partial<Record<SpriteChar, SpriteFrame>> = {
@@ -269,23 +354,37 @@ const BOSS_ATTACK_FALLBACK: Partial<Record<SpriteChar, SpriteFrame>> = {
   titan: 'heavy',
   vector: 'slash',
   raven: 'slash',
-  nyx: 'jab'
+  nyx: 'jab',
+  house: 'cardSlash',
+  vprime: 'heavycombo',
+  punk: 'jab'
 };
 
-function isSpriteBoss(type: string | undefined): type is 'razor' | 'titan' | 'vector' | 'raven' | 'nyx' {
-  return type === 'razor' || type === 'titan' || type === 'vector' || type === 'raven' || type === 'nyx';
+type SpriteEnemy = 'razor' | 'titan' | 'vector' | 'raven' | 'nyx' | 'house' | 'vprime' | 'punk';
+const SPRITE_ENEMIES: SpriteEnemy[] = ['razor', 'titan', 'vector', 'raven', 'nyx', 'house', 'vprime', 'punk'];
+
+export function isSpriteEnemy(type: string | undefined): type is SpriteEnemy {
+  return !!type && (SPRITE_ENEMIES as string[]).includes(type);
 }
 
 function usesShortWalk(char: SpriteChar): boolean {
-  return char === 'razor' || char === 'titan' || char === 'vector' || char === 'raven' || char === 'nyx';
+  return isSpriteEnemy(char);
+}
+
+/** V-PRIME's resting pose depends on phase: rifle ready, bare-handed, or levitating. */
+function vprimeRest(o: { phase?: number; weapon?: string | null }): SpriteFrame {
+  if (o.phase === 3) return 'hover';
+  return o.weapon ? 'aim' : 'idle';
 }
 
 /**
  * Which baked pose to use for an enemy state, or null to fall back to the pixel renderer.
- * RAZOR, TITAN, VECTOR, RAVEN, and NYX have sprite skins; every other enemy returns null.
+ * Only the enemies in SPRITE_ENEMIES have sprite skins; every other enemy returns null.
  */
-export function frameForEnemy(o: { type?: string; state?: string; attackId?: string | null }): SpriteFrame | null {
-  if (!isSpriteBoss(o.type)) return null;
+export function frameForEnemy(o: {
+  type?: string; state?: string; attackId?: string | null; phase?: number; weapon?: string | null;
+}): SpriteFrame | null {
+  if (!isSpriteEnemy(o.type)) return null;
   switch (o.state) {
     case 'dead':
     case 'down':
@@ -300,14 +399,25 @@ export function frameForEnemy(o: { type?: string; state?: string; attackId?: str
     }
     case 'chase':
     case 'enter':
-      return 'walk1';
+      if (o.type === 'vprime' && o.phase === 3) return 'hover';
+      return o.type === 'vprime' && o.weapon ? 'gwalk1' : 'walk1';
     default:
-      return 'idle';
+      return o.type === 'vprime' ? vprimeRest(o) : 'idle';
   }
 }
 
-export function walkFrame(anim: number, char: SpriteChar = 'rex'): SpriteFrame {
-  const set = usesShortWalk(char) ? WALK_FRAMES_SHORT : WALK_FRAMES;
+/** True for the resting frames that should switch to a stride while the entity moves. */
+export function isRestFrame(frame: SpriteFrame | null): boolean {
+  return frame === 'idle' || frame === 'aim';
+}
+
+/** True for the first frame of a stride cycle (static chase pose before animation). */
+export function isStrideStart(frame: SpriteFrame | null): boolean {
+  return frame === 'walk1' || frame === 'gwalk1';
+}
+
+export function walkFrame(anim: number, char: SpriteChar = 'rex', armed = false): SpriteFrame {
+  const set = armed ? GUN_WALK_FRAMES : usesShortWalk(char) ? WALK_FRAMES_SHORT : WALK_FRAMES;
   const n = set.length;
   return set[((Math.floor(anim * WALK_FPS) % n) + n) % n];
 }
