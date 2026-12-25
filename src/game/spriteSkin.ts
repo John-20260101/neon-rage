@@ -487,6 +487,8 @@ export function frameForState(o: { state?: string; pose?: string; weapon?: strin
   switch (o.state) {
     case 'idle':
       return 'idle';
+    case 'walk':
+      return 'walk1';
     case 'run':
       return 'dash';
     case 'jump':

@@ -3169,10 +3169,13 @@ const STEP = 1 / 60;
     const yOff = o.spread ? rand(-o.spread, o.spread) : 0;
     const color = isBullet ? '#ffe27a' : isKnife ? '#dff2ff' : isCard ? '#ffefb0' : isChip ? '#ffd34d' : (e.type === 'vprime' ? '#ff5b6d' : e.type === 'vector' ? '#b57bff' : '#ff7a3d');
     // The realistic GUNNER and VIPER release at shoulder height, well above the pixel pistol and throwing hand.
-    const bulletZ = realRexEnabled && e.type === 'gunner' ? 42 : 17;
+    // Realistic V-PRIME fires from the machine-gun muzzle, farther forward and at about 50 above the ground.
+    const realisticVprime = realRexEnabled && e.type === 'vprime';
+    const bulletZ = realisticVprime ? 50 : realRexEnabled && e.type === 'gunner' ? 42 : 17;
+    const bulletX = realisticVprime ? 22 : 15;
     const knifeZ = realRexEnabled && e.type === 'viper' ? 38 : 20;
     G.projectiles.push({
-      x: e.x + e.facing * (isBullet ? 15 : isKnife ? 18 : 20),
+      x: e.x + e.facing * (isBullet ? bulletX : isKnife ? 18 : 20),
       y: e.y + yOff,
       z: isBullet ? bulletZ : isKnife ? knifeZ : isCard ? 21 : isChip ? 14 : 12,
       vx: e.facing * speed,
@@ -3186,7 +3189,8 @@ const STEP = 1 / 60;
       dir: e.facing
     });
     if (isBullet) {
-      spawnBurst(e.x + e.facing * 22, e.y + yOff, bulletZ + 2, '#ffe27a', o.mg ? 2 : 4, o.mg ? 16 : 24);
+      const muzzleZ = realisticVprime ? bulletZ : bulletZ + 2;
+      spawnBurst(e.x + e.facing * 22, e.y + yOff, muzzleZ, '#ffe27a', o.mg ? 2 : 4, o.mg ? 16 : 24);
       if (o.mg) Sound.mg(); else Sound.gunshot();
     } else if (isKnife) {
       spawnBurst(e.x + e.facing * 20, e.y, knifeZ + 2, '#dff2ff', 3, 20);
@@ -4780,23 +4784,28 @@ const STEP = 1 / 60;
   function drawVprimeAura(e, sx) {
     if (e.kind !== 'enemy' || e.type !== 'vprime' || e.dead) return;
     const by = e.y - (e.z || 0);
+    // Realistic V-PRIME is taller; pixel-tuned wing and glow anchors sit at the waist.
+    const realisticAura = realRexEnabled;
+    const glowY = by - (realisticAura ? 40 : 22);
+    const wingW = realisticAura ? 1.3 : 1;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     // phase-colored pressure glow
     const col = e.phase === 3 ? '255,211,77' : '255,61,46';
-    const glow = ctx.createRadialGradient(sx, by - 22, 2, sx, by - 22, 40);
+    const glow = ctx.createRadialGradient(sx, glowY, 2, sx, glowY, realisticAura ? 52 : 40);
     glow.addColorStop(0, `rgba(${col},.2)`);
     glow.addColorStop(1, `rgba(${col},0)`);
     ctx.fillStyle = glow;
-    ctx.fillRect(sx - 44, by - 66, 88, 70);
+    if (realisticAura) ctx.fillRect(sx - 57, by - 84, 114, 70);
+    else ctx.fillRect(sx - 44, by - 66, 88, 70);
     if (e.phase === 3) {
       const flap = Math.sin(G.time * 9) * 5;
       ctx.globalAlpha = .65;
       for (const side of [-1, 1]) {
         ctx.beginPath();
-        ctx.moveTo(sx + side * 5, by - 26);
-        ctx.quadraticCurveTo(sx + side * 21, by - 50 - flap, sx + side * 34, by - 36 - flap);
-        ctx.quadraticCurveTo(sx + side * 24, by - 22, sx + side * 8, by - 14);
+        ctx.moveTo(sx + side * 5 * wingW, by - (realisticAura ? 50 : 26));
+        ctx.quadraticCurveTo(sx + side * 21 * wingW, by - (realisticAura ? 74 : 50) - flap, sx + side * 34 * wingW, by - (realisticAura ? 60 : 36) - flap);
+        ctx.quadraticCurveTo(sx + side * 24 * wingW, by - (realisticAura ? 46 : 22), sx + side * 8 * wingW, by - (realisticAura ? 38 : 14));
         ctx.closePath();
         ctx.fillStyle = `rgba(${col},.18)`;
         ctx.fill();
@@ -5004,7 +5013,7 @@ const STEP = 1 / 60;
       spritePose = walkFrame(e.anim, skinChar, armedStride);
     }
     // Boss chase state runs its slow 3-frame stride instead of a static frame.
-    if (!isPlayer && isStrideStart(spritePose) && !(e.z > 0)) {
+    if (isStrideStart(spritePose) && !(e.z > 0)) {
       spritePose = walkFrame(e.anim, skinChar, armedStride);
     }
     drawDashAura(e, sx);
