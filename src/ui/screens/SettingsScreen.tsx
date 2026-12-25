@@ -172,11 +172,11 @@ export function SettingsScreen({ settings }: { settings: SettingsVm }) {
               <div className="mt-[1cqw] border border-white/10 bg-white/[.02] p-[.9cqw]">
                 <div className="flex items-baseline gap-[.6cqw]">
                   <b className="text-[max(8px,.6cqw)] tracking-[.14em] text-gold">STYLE</b>
-                  <span className="text-[max(8px,.55cqw)] text-white/40">角色画风 · REX / LUNA / BRUNO</span>
+                  <span className="text-[max(8px,.55cqw)] text-white/40">角色画风 · 主角与 RAZOR / TITAN</span>
                 </div>
                 <div className="mt-[.6cqw] grid grid-cols-2 gap-[.55cqw]">
                   {[
-                    { on: settings.realRex, label: '写实精灵', sub: 'REALISTIC SPRITES · 15 帧', val: true },
+                    { on: settings.realRex, label: '写实精灵', sub: 'REALISTIC SPRITES', val: true },
                     { on: !settings.realRex, label: '像素原版', sub: '16-BIT PIXEL', val: false }
                   ].map((o) => (
                     <button

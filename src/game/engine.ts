@@ -4974,9 +4974,9 @@ const STEP = 1 / 60;
       if (isPlayer && isSpriteChar(e.charKey)) {
         skinChar = e.charKey;
         spritePose = frameForState({ state: e.state, pose: po.pose, weapon: e.weapon || null });
-      } else if (!isPlayer && e.type === 'razor') {
-        // Boss RAZOR carries its own 12-frame set (sword baked into the pose).
-        skinChar = 'razor';
+      } else if (!isPlayer && (e.type === 'razor' || e.type === 'titan')) {
+        // Boss RAZOR / TITAN carry their own baked pose sets.
+        skinChar = e.type;
         spritePose = frameForEnemy({ type: e.type, state: e.state, attackId: e.attack && e.attack.id ? e.attack.id : null });
       }
     }
@@ -4984,9 +4984,9 @@ const STEP = 1 / 60;
     if (spritePose === 'idle' && skinChar && !(e.z > 0) && Math.abs(e.vx || 0) > 18) {
       spritePose = walkFrame(e.anim, skinChar);
     }
-    // RAZOR's chase state runs its slow 3-frame stride instead of a static frame.
-    if (skinChar === 'razor' && spritePose === 'walk1' && !(e.z > 0)) {
-      spritePose = walkFrame(e.anim, 'razor');
+    // Boss chase state runs its slow 3-frame stride instead of a static frame.
+    if ((skinChar === 'razor' || skinChar === 'titan') && spritePose === 'walk1' && !(e.z > 0)) {
+      spritePose = walkFrame(e.anim, skinChar);
     }
     drawDashAura(e, sx);
     if (e.kind === 'player' && (e.state === 'special' || e.state === 'dashattack')) {
