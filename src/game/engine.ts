@@ -3165,10 +3165,13 @@ const STEP = 1 / 60;
     const speed = o.speed || (isBullet ? 355 : isKnife ? 292 : isCard ? 286 : isChip ? 218 : 156);
     const yOff = o.spread ? rand(-o.spread, o.spread) : 0;
     const color = isBullet ? '#ffe27a' : isKnife ? '#dff2ff' : isCard ? '#ffefb0' : isChip ? '#ffd34d' : (e.type === 'vprime' ? '#ff5b6d' : e.type === 'vector' ? '#b57bff' : '#ff7a3d');
+    // The realistic GUNNER and VIPER release at shoulder height, well above the pixel pistol and throwing hand.
+    const bulletZ = realRexEnabled && e.type === 'gunner' ? 42 : 17;
+    const knifeZ = realRexEnabled && e.type === 'viper' ? 38 : 20;
     G.projectiles.push({
       x: e.x + e.facing * (isBullet ? 15 : isKnife ? 18 : 20),
       y: e.y + yOff,
-      z: isBullet ? 17 : isKnife ? 20 : isCard ? 21 : isChip ? 14 : 12,
+      z: isBullet ? bulletZ : isKnife ? knifeZ : isCard ? 21 : isChip ? 14 : 12,
       vx: e.facing * speed,
       damage: o.damage == null ? e.def.damage : o.damage,
       life: isBullet ? 1.8 : isKnife ? 2.2 : isCard ? 2.0 : isChip ? 2.3 : 2.5,
@@ -3180,10 +3183,10 @@ const STEP = 1 / 60;
       dir: e.facing
     });
     if (isBullet) {
-      spawnBurst(e.x + e.facing * 22, e.y + yOff, 19, '#ffe27a', o.mg ? 2 : 4, o.mg ? 16 : 24);
+      spawnBurst(e.x + e.facing * 22, e.y + yOff, bulletZ + 2, '#ffe27a', o.mg ? 2 : 4, o.mg ? 16 : 24);
       if (o.mg) Sound.mg(); else Sound.gunshot();
     } else if (isKnife) {
-      spawnBurst(e.x + e.facing * 20, e.y, 22, '#dff2ff', 3, 20);
+      spawnBurst(e.x + e.facing * 20, e.y, knifeZ + 2, '#dff2ff', 3, 20);
       Sound.knife();
     } else if (isCard) {
       spawnBurst(e.x + e.facing * 20, e.y + yOff, 21, '#ffefb0', 3, 18);
@@ -3424,9 +3427,14 @@ const STEP = 1 / 60;
     }
     p.x = e.x - e.facing * 2;
     p.y = e.y;
-    p.z = 8 + (1 - clamp(e.grabTimer / .58, 0, 1)) * 14;
+    p.z = 8 + (1 - clamp(e.grabTimer / .58, 0, 1)) * (grabLiftTop(e) - 8);
     p.vx = 0; p.vz = 0;
     if (e.grabTimer <= 0) enemyThrowGrabbed(e);
+  }
+
+  // The realistic WRECKER hoists overhead; the lower vz keeps the throw's airtime and distance unchanged.
+  function grabLiftTop(e) {
+    return realRexEnabled && e.type === 'wrecker' ? 38 : 22;
   }
 
   function enemyThrowGrabbed(e) {
@@ -3440,8 +3448,8 @@ const STEP = 1 / 60;
     p.grabbedBy = null;
     p.state = 'thrown';
     p.stateTime = 0;
-    p.z = 22;
-    p.vz = 175;
+    p.z = grabLiftTop(e);
+    p.vz = p.z > 22 ? 151 : 175;
     p.vx = -e.facing * 250;
     p.throwDamage = Math.round(e.def.damage * 1.35);
     p.throwFromX = e.x;

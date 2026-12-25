@@ -36,13 +36,49 @@
  *   combat : idle, jab, hurt, down
  *   motion : walk1–walk3
  *
+ * Knife thug BLADE carries an 8-frame set:
+ *   combat : idle, slash, lunge, hurt, down
+ *   motion : walk1–walk3
+ *
+ * Heavy BRUTE carries a 7-frame set:
+ *   combat : idle, heavy, hurt, down
+ *   motion : walk1–walk3
+ *
+ * Kickboxer KICKER carries an 8-frame set:
+ *   combat : idle, jab, jumpkick, hurt, down
+ *   motion : walk1–walk3
+ *
+ * Ring fighter BOXER carries an 8-frame set:
+ *   combat : idle, jab, combo, hurt, down
+ *   motion : walk1–walk3
+ *
+ * Whip fighter LASH (type 'whip') carries an 8-frame set:
+ *   combat : idle, whip, slash, hurt, down
+ *   motion : walk1–walk3
+ *
+ * Pistol thug GUNNER carries an 8-frame set:
+ *   combat : idle, shot, jab, hurt, down
+ *   motion : walk1–walk3
+ *
+ * Acrobat SIREN carries a 9-frame set:
+ *   combat : idle, jab, jumpkick, leap, hurt, down
+ *   motion : walk1–walk3
+ *
+ * Knife thrower VIPER carries an 8-frame set:
+ *   combat : idle, throwknife, slash, hurt, down
+ *   motion : walk1–walk3
+ *
+ * Wrestler WRECKER carries a 10-frame set:
+ *   combat : idle, jab, lunge, grab, hoist (held while lifting the player), hurt, down
+ *   motion : walk1–walk3
+ *
  * Every frame shares one normalised canvas (1280×1680) and one pivot:
  *   pivot.x = 640  → horizontal anchor (lower-body centroid)
  *   pivot.y = 1570 → ground line (lowest sole pixel; jumpkick, shoryu and dive carry an airborne gap)
  * so the engine can swap frames without re-aligning anything.
  */
 
-export type SpriteChar = 'rex' | 'luna' | 'bruno' | 'razor' | 'titan' | 'vector' | 'raven' | 'nyx' | 'house' | 'vprime' | 'punk';
+export type SpriteChar = 'rex' | 'luna' | 'bruno' | 'razor' | 'titan' | 'vector' | 'raven' | 'nyx' | 'house' | 'vprime' | 'punk' | 'blade' | 'brute' | 'kicker' | 'boxer' | 'whip' | 'gunner' | 'siren' | 'viper' | 'wrecker';
 
 export type SpriteFrame =
   | 'idle' | 'walk1' | 'walk2' | 'walk3' | 'walk4' | 'walk5' | 'walk6'
@@ -53,9 +89,10 @@ export type SpriteFrame =
   | 'flurry' | 'blink' | 'tornado' | 'dive'
   | 'cardSlash' | 'cardFan' | 'chipToss' | 'allIn' | 'roulette'
   | 'aim' | 'gwalk1' | 'gwalk2' | 'gwalk3' | 'mg' | 'heavycombo' | 'dashpunch'
-  | 'hover' | 'airvolley' | 'talon' | 'slam';
+  | 'hover' | 'airvolley' | 'talon' | 'slam'
+  | 'combo' | 'whip' | 'shot' | 'leap' | 'throwknife' | 'grab' | 'hoist';
 
-export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno', 'razor', 'titan', 'vector', 'raven', 'nyx', 'house', 'vprime', 'punk'];
+export const SPRITE_CHARS: SpriteChar[] = ['rex', 'luna', 'bruno', 'razor', 'titan', 'vector', 'raven', 'nyx', 'house', 'vprime', 'punk', 'blade', 'brute', 'kicker', 'boxer', 'whip', 'gunner', 'siren', 'viper', 'wrecker'];
 
 export const WALK_FRAMES: SpriteFrame[] = ['walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6'];
 const WALK_FRAMES_SHORT: SpriteFrame[] = ['walk1', 'walk2', 'walk3'];
@@ -75,7 +112,16 @@ const CHAR_SPAN: Record<SpriteChar, number> = {
   nyx: 1553,
   house: 1546,
   vprime: 1547,
-  punk: 1495
+  punk: 1495,
+  blade: 1549,
+  brute: 1537,
+  kicker: 1542,
+  boxer: 1497,
+  whip: 1544,
+  gunner: 1547,
+  siren: 1529,
+  viper: 1549,
+  wrecker: 1547
 };
 
 /**
@@ -87,9 +133,18 @@ const CHAR_SPAN: Record<SpriteChar, number> = {
  * RAVEN and NYX share that boss base; their slimmer builds stay readable beside the player.
  * THE HOUSE and V-PRIME share the same boss base as well.
  * PUNK is a regular-build street thug, so it matches the player height.
+ * BLADE is slim but just as tall; its entity scale (.98) trims it slightly.
+ * BRUTE matches BRUNO's 'big' build; its entity scale (1.08) adds the extra bulk.
+ * KICKER is slim like BLADE and shares the player height.
+ * BOXER is a regular build like PUNK.
+ * LASH (type 'whip') is slim and shares the player height.
+ * GUNNER is a regular build like PUNK.
+ * SIREN is slim; its entity scale (.99) keeps her at the player height.
+ * VIPER is slim and shares the player height.
+ * WRECKER matches BRUTE's 'big' build; its entity scale (.96) trims it slightly.
  */
 const CHAR_HEIGHT: Record<SpriteChar, number> = {
-  rex: 48, luna: 48, bruno: 53, razor: 60, titan: 60, vector: 60, raven: 60, nyx: 60, house: 60, vprime: 60, punk: 48
+  rex: 48, luna: 48, bruno: 53, razor: 60, titan: 60, vector: 60, raven: 60, nyx: 60, house: 60, vprime: 60, punk: 48, blade: 48, brute: 53, kicker: 48, boxer: 48, whip: 48, gunner: 48, siren: 48, viper: 48, wrecker: 53
 };
 const charScale = (char: SpriteChar) => CHAR_HEIGHT[char] / CHAR_SPAN[char];
 
@@ -230,6 +285,116 @@ const PUNK_FILES: Partial<Record<SpriteFrame, string>> = {
   walk3: 'walk3.webp'
 };
 
+/** BLADE slashes and lunges with a folding knife baked into the pose. */
+const BLADE_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  slash: 'slash.webp',
+  lunge: 'lunge.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** BRUTE only throws one armoured haymaker. */
+const BRUTE_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  heavy: 'heavy.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** KICKER mixes jabs with a flying jump kick. */
+const KICKER_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  jab: 'jab.webp',
+  jumpkick: 'jumpkick.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** BOXER throws jabs and a three-punch combo. */
+const BOXER_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  jab: 'jab.webp',
+  combo: 'combo.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** LASH keeps the coiled whip in hand; the engine draws the lash trail itself. */
+const WHIP_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  whip: 'whip.webp',
+  slash: 'slash.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** GUNNER keeps the pistol in hand; bullets are still spawned by the engine. */
+const GUNNER_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  shot: 'shot.webp',
+  jab: 'jab.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** SIREN closes distance with a flying knee and fights up close with jabs and jump kicks. */
+const SIREN_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  jab: 'jab.webp',
+  jumpkick: 'jumpkick.webp',
+  leap: 'leap.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** VIPER's throwing knife leaves her hand in the throw frame; the engine draws the flying knife. */
+const VIPER_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  throwknife: 'throwknife.webp',
+  slash: 'slash.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
+/** WRECKER grapples: the hoist frame holds while the engine lifts the grabbed player overhead. */
+const WRECKER_FILES: Partial<Record<SpriteFrame, string>> = {
+  idle: 'idle.webp',
+  jab: 'jab.webp',
+  lunge: 'lunge.webp',
+  grab: 'grab.webp',
+  hoist: 'hoist.webp',
+  hurt: 'hurt.webp',
+  down: 'down.webp',
+  walk1: 'walk1.webp',
+  walk2: 'walk2.webp',
+  walk3: 'walk3.webp'
+};
+
 const CHAR_FILES: Record<SpriteChar, Partial<Record<SpriteFrame, string>>> = {
   rex: PLAYER_FILES,
   luna: PLAYER_FILES,
@@ -241,7 +406,16 @@ const CHAR_FILES: Record<SpriteChar, Partial<Record<SpriteFrame, string>>> = {
   nyx: NYX_FILES,
   house: HOUSE_FILES,
   vprime: VPRIME_FILES,
-  punk: PUNK_FILES
+  punk: PUNK_FILES,
+  blade: BLADE_FILES,
+  brute: BRUTE_FILES,
+  kicker: KICKER_FILES,
+  boxer: BOXER_FILES,
+  whip: WHIP_FILES,
+  gunner: GUNNER_FILES,
+  siren: SIREN_FILES,
+  viper: VIPER_FILES,
+  wrecker: WRECKER_FILES
 };
 
 /** ~11 frames per second → one full stride loop lasts about 0.55 s. */
@@ -258,7 +432,16 @@ const images: Record<SpriteChar, Map<SpriteFrame, HTMLImageElement>> = {
   nyx: new Map(),
   house: new Map(),
   vprime: new Map(),
-  punk: new Map()
+  punk: new Map(),
+  blade: new Map(),
+  brute: new Map(),
+  kicker: new Map(),
+  boxer: new Map(),
+  whip: new Map(),
+  gunner: new Map(),
+  siren: new Map(),
+  viper: new Map(),
+  wrecker: new Map()
 };
 let preloadStarted = false;
 
@@ -346,7 +529,16 @@ const BOSS_ATTACKS: Partial<Record<SpriteChar, Record<string, SpriteFrame>>> = {
     mg: 'mg', jab: 'jab', heavycombo: 'heavycombo', dashpunch: 'dashpunch',
     airvolley: 'airvolley', talon: 'talon', slam: 'slam'
   },
-  punk: { jab: 'jab' }
+  punk: { jab: 'jab' },
+  blade: { slash: 'slash', lunge: 'lunge' },
+  brute: { heavy: 'heavy' },
+  kicker: { jab: 'jab', jump: 'jumpkick' },
+  boxer: { jab: 'jab', combo: 'combo' },
+  whip: { whip: 'whip', slash: 'slash' },
+  gunner: { shot: 'shot', jab: 'jab' },
+  siren: { jab: 'jab', jump: 'jumpkick', leap: 'leap' },
+  viper: { throwknife: 'throwknife', slash: 'slash' },
+  wrecker: { jab: 'jab', lunge: 'lunge', grab: 'grab' }
 };
 
 const BOSS_ATTACK_FALLBACK: Partial<Record<SpriteChar, SpriteFrame>> = {
@@ -357,11 +549,22 @@ const BOSS_ATTACK_FALLBACK: Partial<Record<SpriteChar, SpriteFrame>> = {
   nyx: 'jab',
   house: 'cardSlash',
   vprime: 'heavycombo',
-  punk: 'jab'
+  punk: 'jab',
+  blade: 'slash',
+  brute: 'heavy',
+  kicker: 'jab',
+  boxer: 'jab',
+  whip: 'whip',
+  gunner: 'shot',
+  siren: 'jab',
+  viper: 'slash',
+  wrecker: 'jab'
 };
 
-type SpriteEnemy = 'razor' | 'titan' | 'vector' | 'raven' | 'nyx' | 'house' | 'vprime' | 'punk';
-const SPRITE_ENEMIES: SpriteEnemy[] = ['razor', 'titan', 'vector', 'raven', 'nyx', 'house', 'vprime', 'punk'];
+type SpriteEnemy = 'razor' | 'titan' | 'vector' | 'raven' | 'nyx' | 'house' | 'vprime' | 'punk' | 'blade' | 'brute' | 'kicker' | 'boxer' | 'whip' | 'gunner' | 'siren' | 'viper' | 'wrecker';
+const SPRITE_ENEMIES: SpriteEnemy[] = [
+  'razor', 'titan', 'vector', 'raven', 'nyx', 'house', 'vprime', 'punk', 'blade', 'brute', 'kicker', 'boxer', 'whip', 'gunner', 'siren', 'viper', 'wrecker'
+];
 
 export function isSpriteEnemy(type: string | undefined): type is SpriteEnemy {
   return !!type && (SPRITE_ENEMIES as string[]).includes(type);
@@ -393,6 +596,8 @@ export function frameForEnemy(o: {
     case 'hurt':
     case 'grabbed':
       return 'hurt';
+    case 'grabbing':
+      return CHAR_FILES[o.type].hoist ? 'hoist' : 'idle';
     case 'attack': {
       const attacks = BOSS_ATTACKS[o.type] || {};
       return attacks[o.attackId || ''] || BOSS_ATTACK_FALLBACK[o.type] || 'idle';
