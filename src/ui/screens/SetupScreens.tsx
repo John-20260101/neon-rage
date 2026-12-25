@@ -34,7 +34,7 @@ export function DifficultyScreen({ selected }: { selected: string }) {
         <p className="mt-[.45cqw] font-cn text-[max(9px,.72cqw)] text-muted">难度会影响敌人血量、你受到的伤害和剩余生命。选错了不能中途改。</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-[1.1cqw]">
+      <div className="grid flex-1 min-h-0 grid-cols-3 gap-[1.1cqw]">
         {DIFFS.map((d) => {
           const active = selected === d.key;
           return (
@@ -44,11 +44,11 @@ export function DifficultyScreen({ selected }: { selected: string }) {
               aria-pressed={active}
               onClick={() => controls.selectDifficulty(d.key)}
               onDoubleClick={() => { controls.selectDifficulty(d.key); controls.confirmDifficulty(); }}
-              className={`group relative overflow-hidden border bg-[#0b0816] p-[1.2cqw] text-left transition duration-200 ${
+              className={`group relative flex h-full flex-col overflow-hidden border bg-[#0b0816] p-[1.2cqw] text-left transition duration-200 ${
                 active ? 'border-gold/80 -translate-y-[.3cqw]' : 'border-white/12 hover:border-white/30'
               }`}
               style={{
-                backgroundImage: `linear-gradient(180deg, rgba(6,4,14,.6), rgba(6,4,14,.9)), url("${DIFFICULTY_BG[d.key]}")`,
+                backgroundImage: `linear-gradient(180deg, rgba(6,4,14,.7) 0%, rgba(6,4,14,.15) 38%, rgba(6,4,14,.2) 62%, rgba(6,4,14,.9) 100%), url("${DIFFICULTY_BG[d.key]}")`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
                 boxShadow: active ? '0 .6cqw 2cqw rgba(0,0,0,.55), 0 0 1.6cqw rgba(255,210,63,.18)' : undefined
@@ -76,7 +76,7 @@ export function DifficultyScreen({ selected }: { selected: string }) {
                   </div>
                 ))}
               </div>
-              <p className="mt-[.8cqw] font-cn text-[max(8px,.62cqw)] leading-[1.65] text-white/60">{d.desc}</p>
+              <p className="mt-auto font-cn text-[max(8px,.62cqw)] leading-[1.65] text-white/60">{d.desc}</p>
             </button>
           );
         })}
