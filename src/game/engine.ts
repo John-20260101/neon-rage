@@ -3,6 +3,7 @@
 import { Art } from './art';
 import { Sound } from './audio';
 import { uiStore } from './uiStore';
+import { preloadStageSkins } from './stageSkin';
 import {
   drawSprite, preloadSprites, frameForState, frameForEnemy, walkFrame, isSpriteChar, isSpriteEnemy, isRestFrame, isStrideStart,
   type SpriteChar, type SpriteFrame
@@ -4560,7 +4561,7 @@ const STEP = 1 / 60;
   function renderTitle(t) {
     if (!G.titleVisuals) G.titleVisuals = Art.buildStage(0, 2460);
     const cam = 470 + Math.sin(t * .055) * 85;
-    Art.drawBackground(ctx, 0, G.titleVisuals, cam, t, W, H);
+    Art.drawBackground(ctx, 0, G.titleVisuals, cam, t, W, H, realRexEnabled);
     // Cover layer: the five bosses wait behind the three heroes.
     const silhouettes = [
       { key: 'razor', x: 286, y: 236, scale: 1.22, phase: .2 },
@@ -4623,7 +4624,7 @@ const STEP = 1 / 60;
 
   function renderSelect(t) {
     if (!G.titleVisuals) G.titleVisuals = Art.buildStage(0, 2460);
-    Art.drawBackground(ctx, 0, G.titleVisuals, 950, t, W, H);
+    Art.drawBackground(ctx, 0, G.titleVisuals, 950, t, W, H, realRexEnabled);
     const vg = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 300);
     vg.addColorStop(0, 'rgba(4,2,10,.15)');
     vg.addColorStop(1, 'rgba(4,2,10,.78)');
@@ -5741,7 +5742,7 @@ const STEP = 1 / 60;
     const shakeY = G.camera.shake > .15 ? rand(-1, 1) * G.camera.shake * .55 : 0;
     ctx.save();
     ctx.translate(Math.round(shakeX), Math.round(shakeY));
-    Art.drawBackground(ctx, G.stageIndex, G.visuals, G.camera.x, G.mode === 'paused' ? G.time : G.time, W, H);
+    Art.drawBackground(ctx, G.stageIndex, G.visuals, G.camera.x, G.mode === 'paused' ? G.time : G.time, W, H, realRexEnabled);
     drawDharmaFx();
     drawWarnings();
     drawWhipFx();
@@ -6096,6 +6097,7 @@ const STEP = 1 / 60;
     G.titleVisuals = Art.buildStage(0, 2460);
     preloadSprites();
     preloadProps();
+    preloadStageSkins();
     loadRealRexPref();
     uiStore.setSettings({ realRex: realRexEnabled });
     loadMusicPack();
