@@ -3,7 +3,10 @@
 import { Art } from './art';
 import { Sound } from './audio';
 import { uiStore } from './uiStore';
-import { drawSprite, preloadSprites, frameForState, frameForEnemy, walkFrame, isSpriteChar, type SpriteChar, type SpriteFrame } from './spriteSkin';
+import {
+  drawSprite, preloadSprites, frameForState, frameForEnemy, walkFrame, isSpriteChar, isSpriteEnemy, isRestFrame, isStrideStart,
+  type SpriteChar, type SpriteFrame
+} from './spriteSkin';
 import { preloadProps, drawHeldRealisticWeapon, heldRealisticWeaponReady } from './propSkin';
 
 export const SETTINGS_TABS = ['audio', 'controls', 'rank', 'guide', 'about'];
@@ -3163,10 +3166,13 @@ const STEP = 1 / 60;
     const speed = o.speed || (isBullet ? 355 : isKnife ? 292 : isCard ? 286 : isChip ? 218 : 156);
     const yOff = o.spread ? rand(-o.spread, o.spread) : 0;
     const color = isBullet ? '#ffe27a' : isKnife ? '#dff2ff' : isCard ? '#ffefb0' : isChip ? '#ffd34d' : (e.type === 'vprime' ? '#ff5b6d' : e.type === 'vector' ? '#b57bff' : '#ff7a3d');
+    // The realistic GUNNER and VIPER release at shoulder height, well above the pixel pistol and throwing hand.
+    const bulletZ = realRexEnabled && e.type === 'gunner' ? 42 : 17;
+    const knifeZ = realRexEnabled && e.type === 'viper' ? 38 : 20;
     G.projectiles.push({
       x: e.x + e.facing * (isBullet ? 15 : isKnife ? 18 : 20),
       y: e.y + yOff,
-      z: isBullet ? 17 : isKnife ? 20 : isCard ? 21 : isChip ? 14 : 12,
+      z: isBullet ? bulletZ : isKnife ? knifeZ : isCard ? 21 : isChip ? 14 : 12,
       vx: e.facing * speed,
       damage: o.damage == null ? e.def.damage : o.damage,
       life: isBullet ? 1.8 : isKnife ? 2.2 : isCard ? 2.0 : isChip ? 2.3 : 2.5,
@@ -3178,10 +3184,10 @@ const STEP = 1 / 60;
       dir: e.facing
     });
     if (isBullet) {
-      spawnBurst(e.x + e.facing * 22, e.y + yOff, 19, '#ffe27a', o.mg ? 2 : 4, o.mg ? 16 : 24);
+      spawnBurst(e.x + e.facing * 22, e.y + yOff, bulletZ + 2, '#ffe27a', o.mg ? 2 : 4, o.mg ? 16 : 24);
       if (o.mg) Sound.mg(); else Sound.gunshot();
     } else if (isKnife) {
-      spawnBurst(e.x + e.facing * 20, e.y, 22, '#dff2ff', 3, 20);
+      spawnBurst(e.x + e.facing * 20, e.y, knifeZ + 2, '#dff2ff', 3, 20);
       Sound.knife();
     } else if (isCard) {
       spawnBurst(e.x + e.facing * 20, e.y + yOff, 21, '#ffefb0', 3, 18);
@@ -3422,9 +3428,14 @@ const STEP = 1 / 60;
     }
     p.x = e.x - e.facing * 2;
     p.y = e.y;
-    p.z = 8 + (1 - clamp(e.grabTimer / .58, 0, 1)) * 14;
+    p.z = 8 + (1 - clamp(e.grabTimer / .58, 0, 1)) * (grabLiftTop(e) - 8);
     p.vx = 0; p.vz = 0;
     if (e.grabTimer <= 0) enemyThrowGrabbed(e);
+  }
+
+  // The realistic WRECKER hoists overhead; the lower vz keeps the throw's airtime and distance unchanged.
+  function grabLiftTop(e) {
+    return realRexEnabled && e.type === 'wrecker' ? 38 : 22;
   }
 
   function enemyThrowGrabbed(e) {
@@ -3438,8 +3449,8 @@ const STEP = 1 / 60;
     p.grabbedBy = null;
     p.state = 'thrown';
     p.stateTime = 0;
-    p.z = 22;
-    p.vz = 175;
+    p.z = grabLiftTop(e);
+    p.vz = p.z > 22 ? 151 : 175;
     p.vx = -e.facing * 250;
     p.throwDamage = Math.round(e.def.damage * 1.35);
     p.throwFromX = e.x;
@@ -4975,19 +4986,23 @@ const STEP = 1 / 60;
       if (isPlayer && isSpriteChar(e.charKey)) {
         skinChar = e.charKey;
         spritePose = frameForState({ state: e.state, pose: po.pose, weapon: e.weapon || null });
-      } else if (!isPlayer && (e.type === 'razor' || e.type === 'titan' || e.type === 'vector')) {
-        // Boss RAZOR / TITAN / VECTOR carry their own baked pose sets.
+      } else if (!isPlayer && isSpriteEnemy(e.type)) {
+        // Skinned enemies carry their own baked pose sets; V-PRIME picks its set by phase.
         skinChar = e.type;
-        spritePose = frameForEnemy({ type: e.type, state: e.state, attackId: e.attack && e.attack.id ? e.attack.id : null });
+        spritePose = frameForEnemy({
+          type: e.type, state: e.state, attackId: e.attack && e.attack.id ? e.attack.id : null,
+          phase: e.phase, weapon: e.weapon || null
+        });
       }
     }
+    const armedStride = spritePose === 'aim' || spritePose === 'gwalk1';
     // Walking keeps state 'idle' — detect ground movement and run the stride.
-    if (spritePose === 'idle' && skinChar && !(e.z > 0) && Math.abs(e.vx || 0) > 18) {
-      spritePose = walkFrame(e.anim, skinChar);
+    if (isRestFrame(spritePose) && skinChar && !(e.z > 0) && Math.abs(e.vx || 0) > 18) {
+      spritePose = walkFrame(e.anim, skinChar, armedStride);
     }
     // Boss chase state runs its slow 3-frame stride instead of a static frame.
-    if ((skinChar === 'razor' || skinChar === 'titan' || skinChar === 'vector') && spritePose === 'walk1' && !(e.z > 0)) {
-      spritePose = walkFrame(e.anim, skinChar);
+    if (!isPlayer && isStrideStart(spritePose) && !(e.z > 0)) {
+      spritePose = walkFrame(e.anim, skinChar, armedStride);
     }
     drawDashAura(e, sx);
     if (e.kind === 'player' && (e.state === 'special' || e.state === 'dashattack')) {

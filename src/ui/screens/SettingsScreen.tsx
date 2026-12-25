@@ -172,7 +172,7 @@ export function SettingsScreen({ settings }: { settings: SettingsVm }) {
               <div className="mt-[1cqw] border border-white/10 bg-white/[.02] p-[.9cqw]">
                 <div className="flex items-baseline gap-[.6cqw]">
                   <b className="text-[max(8px,.6cqw)] tracking-[.14em] text-gold">STYLE</b>
-                  <span className="text-[max(8px,.55cqw)] text-white/40">角色画风 · 主角与 RAZOR / TITAN / VECTOR</span>
+                  <span className="text-[max(8px,.55cqw)] text-white/40">角色画风 · 主角、全部 BOSS 与 PUNK / BLADE / BRUTE / KICKER / BOXER / LASH / GUNNER / SIREN / VIPER / WRECKER</span>
                 </div>
                 <div className="mt-[.6cqw] grid grid-cols-2 gap-[.55cqw]">
                   {[
